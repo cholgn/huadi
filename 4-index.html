@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>农业知识问卷调查 - 助农公益</title>
+  <style>
+    :root {
+      --bg: #eef6ef;
+      --surface: rgba(255, 255, 255, 0.86);
+      --text: #16302a;
+      --muted: #5b746d;
+      --primary: #247752;
+      --primary-dark: #16563b;
+      --accent: #0f7490;
+      --shadow: 0 22px 60px rgba(28, 83, 62, 0.14);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background: radial-gradient(circle at top left, rgba(102, 186, 117, 0.18), transparent 30%),
+        radial-gradient(circle at top right, rgba(79, 152, 207, 0.18), transparent 28%),
+        linear-gradient(180deg, #f7fcf6 0%, #eef6ef 45%, #e7f0eb 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      color: var(--primary-dark);
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 1.1rem;
+    }
+
+    .quiz-container {
+      background: var(--surface);
+      border-radius: 28px;
+      padding: 40px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e7f0eb;
+      border-radius: 999px;
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2d995c, #247752);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .question-card {
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .question-card.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .question-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #e7f0eb;
+    }
+
+    .question-number {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: #e8f6ef;
+      padding: 8px 16px;
+      border-radius: 999px;
+    }
+
+    .question-text {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+      margin-bottom: 25px;
+      line-height: 1.6;
+    }
+
+    .options {
+      display: grid;
+      gap: 15px;
+    }
+
+    .option {
+      padding: 18px 24px;
+      border: 2px solid #e7f0eb;
+      border-radius: 18px;
+      background: #f7fbf8;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .option:hover {
+      border-color: var(--primary);
+      background: #edf7f2;
+      transform: translateX(5px);
+    }
+
+    .option.selected {
+      border-color: var(--primary);
+      background: linear-gradient(135deg, #e8f6ef, #def2e8);
+      box-shadow: 0 5px 15px rgba(36, 119, 82, 0.2);
+    }
+
+    .option.correct {
+      border-color: #22c55e;
+      background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+      animation: correctPulse 0.5s ease;
+    }
+
+    .option.wrong {
+      border-color: #ef4444;
+      background: linear-gradient(135deg, #fee2e2, #fecaca);
+      animation: wrongShake 0.5s ease;
+    }
+
+    @keyframes correctPulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.02);
+      }
+    }
+
+    @keyframes wrongShake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      25% {
+        transform: translateX(-10px);
+      }
+
+      75% {
+        transform: translateX(10px);
+      }
+    }
+
+    .option-label {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .option.selected .option-label {
+      background: var(--primary-dark);
+    }
+
+    .option.correct .option-label {
+      background: #22c55e;
+    }
+
+    .option.wrong .option-label {
+      background: #ef4444;
+    }
+
+    .option-text {
+      flex: 1;
+      font-size: 1.05rem;
+    }
+
+    .explanation {
+      display: none;
+      margin-top: 20px;
+      padding: 18px 24px;
+      border-radius: 18px;
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+    }
+
+    .explanation.show {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .explanation-title {
+      font-weight: 700;
+      color: #92400e;
+      margin-bottom: 8px;
+    }
+
+    .explanation-text {
+      color: #78350f;
+      line-height: 1.8;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 30px;
+      gap: 15px;
+    }
+
+    .btn {
+      padding: 12px 28px;
+      border: none;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2d995c 0%, #247752 100%);
+      color: #fff;
+      box-shadow: 0 12px 24px rgba(36, 119, 82, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(36, 119, 82, 0.4);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #e8f6ef;
+      color: var(--primary-dark);
+      box-shadow: inset 0 0 0 1px rgba(36, 119, 82, 0.12);
+    }
+
+    .btn-secondary:hover {
+      background: #def2e8;
+      transform: translateY(-2px);
+    }
+
+    .result-container {
+      display: none;
+      text-align: center;
+    }
+
+    .result-container.show {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .result-icon {
+      font-size: 5rem;
+      margin-bottom: 20px;
+    }
+
+    .result-title {
+      font-size: 2rem;
+      color: var(--primary-dark);
+      margin-bottom: 15px;
+    }
+
+    .result-score {
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 20px;
+    }
+
+    .result-message {
+      font-size: 1.2rem;
+      color: var(--muted);
+      margin-bottom: 30px;
+    }
+
+    .result-details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .result-stat {
+      padding: 20px;
+      background: #f7fbf8;
+      border-radius: 18px;
+      border: 1px solid #e7f0eb;
+    }
+
+    .result-stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 5px;
+    }
+
+    .result-stat-label {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 768px) {
+      .header h1 {
+        font-size: 2rem;
+      }
+
+      .quiz-container {
+        padding: 25px 20px;
+      }
+
+      .question-text {
+        font-size: 1.1rem;
+      }
+
+      .controls {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📝 农业知识问卷调查</h1>
+      <p>测试你对农作物和农业知识的了解程度</p>
+    </div>
+
+    <div class="quiz-container">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div id="quiz-content">
+        <!-- 问题将动态插入这里 -->
+      </div>
+
+      <div class="result-container" id="result-container">
+        <div class="result-icon" id="result-icon">🎉</div>
+        <h2 class="result-title">问卷完成！</h2>
+        <div class="result-score" id="result-score">0/5</div>
+        <p class="result-message" id="result-message">恭喜你完成了问卷调查！</p>
+
+        <div class="result-details">
+          <div class="result-stat">
+            <div class="result-stat-value" id="correct-count">0</div>
+            <div class="result-stat-label">答对题数</div>
+          </div>
+          <div class="result-stat">
+            <div class="result-stat-value" id="wrong-count">0</div>
+            <div class="result-stat-label">答错题数</div>
+          </div>
+          <div class="result-stat">
+            <div class="result-stat-value" id="accuracy">0%</div>
+            <div class="result-stat-label">正确率</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-primary" onclick="restartQuiz()">重新开始</button>
+          <button class="btn btn-secondary" onclick="window.location.href='2-index.html'">返回首页</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 题库
+    const questionBank = [
+      {
+        question: "枸杞属于哪个科？",
+        options: ["茄科", "豆科", "禾本科", "菊科"],
+        correct: 0,
+        explanation: "枸杞属于茄科植物，是多分枝灌木，果实（枸杞子）入药，具有滋补强肾的功效。"
+      },
+      {
+        question: "金银花的主要药用功效是什么？",
+        options: ["补气养血", "清热解毒", "健脾开胃", "活血化瘀"],
+        correct: 1,
+        explanation: "金银花是著名的清热解毒中药材，常用于治疗感冒、咽喉肿痛等症状。"
+      },
+      {
+        question: "小麦主要产区在中国的哪个地区？",
+        options: ["南方", "北方", "西南", "东南"],
+        correct: 1,
+        explanation: "小麦主要产区在中国北方，全国广泛种植。小麦是主要粮食作物，磨成面粉可制作面包、馒头、饺子等。"
+      },
+      {
+        question: "白菜富含什么营养素？",
+        options: ["蛋白质", "脂肪", "维生素C", "碳水化合物"],
+        correct: 2,
+        explanation: "白菜富含维生素C，是中国冬季餐桌上的核心蔬菜，极耐寒、耐储存。"
+      },
+      {
+        question: "玉米属于哪个科？",
+        options: ["豆科", "禾本科", "十字花科", "茄科"],
+        correct: 1,
+        explanation: "玉米属于禾本科，是一年生高大草本，是世界重要粮食作物，用途极广。"
+      },
+      {
+        question: "水稻的主要产区在中国的哪个地区？",
+        options: ["北方", "南方", "西北", "东北"],
+        correct: 1,
+        explanation: "水稻主要产区在南方，北方有粳稻种植区。水稻是中国最主要的粮食作物。"
+      },
+      {
+        question: "大豆的根部有什么特殊功能？",
+        options: ["储存水分", "固氮养地", "吸收矿物质", "防止水土流失"],
+        correct: 1,
+        explanation: "大豆根部具有固氮养地的功能，是重要的油料与蛋白作物，可制豆腐、豆浆、豆油等。"
+      },
+      {
+        question: "辣椒果实含量最高的营养素是什么？",
+        options: ["维生素A", "维生素B", "维生素C", "维生素E"],
+        correct: 2,
+        explanation: "辣椒果实含维生素C高，是重要蔬菜与调味品，可鲜食、干制、腌制、提取辣椒素。"
+      },
+      {
+        question: "番茄富含什么特殊营养物质？",
+        options: ["番茄红素", "胡萝卜素", "叶绿素", "花青素"],
+        correct: 0,
+        explanation: "番茄富含番茄红素，是果蔬两用作物，可生食、炒菜、做酱、做罐头，经济价值高。"
+      },
+      {
+        question: "黄瓜属于哪个科？",
+        options: ["茄科", "十字花科", "葫芦科", "豆科"],
+        correct: 2,
+        explanation: "黄瓜属于葫芦科，是一年生蔓生草本，可生食、凉拌、炒食、腌渍，生长快、产量高。"
+      },
+      {
+        question: "蒲公英的主要药用功效是什么？",
+        options: ["补气养血", "清热解毒", "温中散寒", "活血止痛"],
+        correct: 1,
+        explanation: "蒲公英全草可入药，具有清热解毒、消肿散结的功效，嫩苗可作野菜食用。"
+      },
+      {
+        question: "紫苏主要用于什么用途？",
+        options: ["染色", "去腥调味", "制作香水", "编织"],
+        correct: 1,
+        explanation: "紫苏茎叶有特异香气，可去腥、调味、入药，能解鱼蟹毒，是常用调味与药用植物。"
+      },
+      {
+        question: "黄芪的主要药用功效是什么？",
+        options: ["清热解毒", "补气固表", "活血化瘀", "润肺止咳"],
+        correct: 1,
+        explanation: "黄芪根部入药，具有补气固表、利尿托毒的功效，是大宗常用中药材，也可煲汤养生。"
+      },
+      {
+        question: "萝卜有什么特殊功效？",
+        options: ["补血", "助消化", "降血压", "明目"],
+        correct: 1,
+        explanation: "萝卜肉质根可生食、炒食、腌渍、干制，具有助消化、通气的功效，是秋冬常见蔬菜。"
+      },
+      {
+        question: "胡萝卜富含什么营养素？",
+        options: ["维生素C", "胡萝卜素", "蛋白质", "钙"],
+        correct: 1,
+        explanation: "胡萝卜富含胡萝卜素，肉质根可生食、炒食、榨汁、煲汤，具有护眼明目的功效。"
+      },
+      {
+        question: "菠菜富含什么矿物质？",
+        options: ["钙", "铁", "锌", "镁"],
+        correct: 1,
+        explanation: "菠菜叶片鲜嫩，含铁、维生素丰富，可清炒、煮汤、涮火锅，口感软嫩。"
+      },
+      {
+        question: "玫瑰花瓣可以用来制作什么？",
+        options: ["染料", "香精", "药材", "以上都是"],
+        correct: 3,
+        explanation: "玫瑰花瓣可提取香精、制作玫瑰酱、花茶，具有疏肝理气功效，用途广泛。"
+      },
+      {
+        question: "艾草传统上用于什么？",
+        options: ["食用", "艾灸", "染色", "编织"],
+        correct: 1,
+        explanation: "艾草是传统中药材，用于艾灸、祛湿散寒。嫩叶可作艾糍食材，全株可作驱虫剂。"
+      },
+      {
+        question: "中国的水利建设主要围绕哪些方向？",
+        options: ["灌溉、蓄水、节水、防灾", "发电、航运、养殖、旅游", "工业、农业、生活、生态", "水库、河流、湖泊、海洋"],
+        correct: 0,
+        explanation: "中国的水利建设主要围绕灌溉、蓄水、节水和防灾四个方向，为农业基础设施提供关键支撑。"
+      },
+      {
+        question: "智能节水灌溉系统平均节水率提高了多少？",
+        options: ["10%", "20%", "30%", "40%"],
+        correct: 2,
+        explanation: "推广智能节水灌溉系统，实现精准灌溉，平均节水率提高30%，助力可持续农业发展。"
+      }
+    ];
+
+    let currentQuestions = [];
+    let currentQuestionIndex = 0;
+    let userAnswers = [];
+    let score = 0;
+
+    // 初始化问卷
+    function initQuiz() {
+      // 随机选择5道题
+      currentQuestions = getRandomQuestions(5);
+      currentQuestionIndex = 0;
+      userAnswers = [];
+      score = 0;
+
+      // 显示第一题
+      renderQuestion();
+      updateProgress();
+    }
+
+    // 随机获取指定数量的题目
+    function getRandomQuestions(count) {
+      const shuffled = [...questionBank].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, count);
+    }
+
+    // 渲染当前问题
+    function renderQuestion() {
+      const question = currentQuestions[currentQuestionIndex];
+      const quizContent = document.getElementById('quiz-content');
+
+      quizContent.innerHTML = `
+        <div class="question-card active">
+          <div class="question-header">
+            <span class="question-number">第 ${currentQuestionIndex + 1} / 5 题</span>
+          </div>
+          
+          <div class="question-text">${question.question}</div>
+          
+          <div class="options" id="options">
+            ${question.options.map((option, index) => `
+              <div class="option" onclick="selectOption(${index})">
+                <span class="option-label">${String.fromCharCode(65 + index)}</span>
+                <span class="option-text">${option}</span>
+              </div>
+            `).join('')}
+          </div>
+          
+          <div class="explanation" id="explanation">
+            <div class="explanation-title">💡 知识点</div>
+            <div class="explanation-text">${question.explanation}</div>
+          </div>
+          
+          <div class="controls">
+            <button class="btn btn-secondary" onclick="previousQuestion()" ${currentQuestionIndex === 0 ? 'style="visibility: hidden;"' : ''}>
+              上一题
+            </button>
+            <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()" disabled>
+              ${currentQuestionIndex === 4 ? '查看结果' : '下一题'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // 选择选项
+    function selectOption(index) {
+      if (userAnswers[currentQuestionIndex] !== undefined) {
+        return; // 已经回答过了
+      }
+
+      const question = currentQuestions[currentQuestionIndex];
+      const options = document.querySelectorAll('.option');
+      const explanation = document.getElementById('explanation');
+      const nextBtn = document.getElementById('next-btn');
+
+      // 记录答案
+      userAnswers[currentQuestionIndex] = index;
+
+      // 显示正确/错误
+      options.forEach((option, i) => {
+        option.style.pointerEvents = 'none';
+        if (i === question.correct) {
+          option.classList.add('correct');
+        } else if (i === index && i !== question.correct) {
+          option.classList.add('wrong');
+        }
+      });
+
+      // 更新分数
+      if (index === question.correct) {
+        score++;
+      }
+
+      // 显示解释
+      explanation.classList.add('show');
+
+      // 启用下一题按钮
+      nextBtn.disabled = false;
+    }
+
+    // 下一题
+    function nextQuestion() {
+      if (currentQuestionIndex < 4) {
+        currentQuestionIndex++;
+        renderQuestion();
+        updateProgress();
+      } else {
+        showResult();
+      }
+    }
+
+    // 上一题
+    function previousQuestion() {
+      if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        renderQuestion();
+        updateProgress();
+
+        // 如果已经回答过，显示之前的答案
+        if (userAnswers[currentQuestionIndex] !== undefined) {
+          const question = currentQuestions[currentQuestionIndex];
+          const options = document.querySelectorAll('.option');
+          const explanation = document.getElementById('explanation');
+          const nextBtn = document.getElementById('next-btn');
+
+          options.forEach((option, i) => {
+            option.style.pointerEvents = 'none';
+            if (i === question.correct) {
+              option.classList.add('correct');
+            } else if (i === userAnswers[currentQuestionIndex] && i !== question.correct) {
+              option.classList.add('wrong');
+            }
+          });
+
+          explanation.classList.add('show');
+          nextBtn.disabled = false;
+        }
+      }
+    }
+
+    // 更新进度条
+    function updateProgress() {
+      const progress = ((currentQuestionIndex + 1) / 5) * 100;
+      document.getElementById('progress-fill').style.width = progress + '%';
+    }
+
+    // 显示结果
+    function showResult() {
+      const quizContent = document.getElementById('quiz-content');
+      const resultContainer = document.getElementById('result-container');
+
+      quizContent.style.display = 'none';
+      resultContainer.classList.add('show');
+
+      const accuracy = Math.round((score / 5) * 100);
+
+      // 设置结果图标和消息
+      let icon = '🎉';
+      let message = '';
+
+      if (score === 5) {
+        icon = '🏆';
+        message = '完美！你对农业知识非常了解！';
+      } else if (score >= 4) {
+        icon = '🎉';
+        message = '太棒了！你的农业知识很丰富！';
+      } else if (score >= 3) {
+        icon = '👍';
+        message = '不错！继续学习会更好！';
+      } else if (score >= 2) {
+        icon = '💪';
+        message = '还不错！多了解一些农业知识吧！';
+      } else {
+        icon = '📚';
+        message = '加油！多学习农业知识会有帮助！';
+      }
+
+      document.getElementById('result-icon').textContent = icon;
+      document.getElementById('result-score').textContent = `${score}/5`;
+      document.getElementById('result-message').textContent = message;
+      document.getElementById('correct-count').textContent = score;
+      document.getElementById('wrong-count').textContent = 5 - score;
+      document.getElementById('accuracy').textContent = accuracy + '%';
+    }
+
+    // 重新开始
+    function restartQuiz() {
+      const quizContent = document.getElementById('quiz-content');
+      const resultContainer = document.getElementById('result-container');
+
+      quizContent.style.display = 'block';
+      resultContainer.classList.remove('show');
+
+      initQuiz();
+    }
+
+    // 页面加载时初始化
+    window.onload = initQuiz;
+  </script>
+</body>
+
+</html>

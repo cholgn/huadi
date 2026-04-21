@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智慧农作物种植大数据可视化平台</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/china.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.25);
+      --blue: #0088ff;
+      --green: #00ff88;
+      --gold: #ffd700;
+      --red: #ff4466;
+      --leaf: #4caf50;
+      --leaf-dim: rgba(76, 175, 80, 0.25);
+      --orange: #ff9800;
+      --purple: #ab47bc;
+      --bg-dark: #020f0a;
+      --bg-panel: rgba(6, 40, 20, 0.85);
+      --border-glow: rgba(0, 200, 100, 0.3);
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: var(--bg-dark);
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-size: 12px;
+    }
+
+    a {
+      text-decoration: none;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 70% 50% at 50% 50%, rgba(0, 80, 30, 0.15), transparent 70%),
+        radial-gradient(circle at 10% 90%, rgba(0, 200, 80, 0.05), transparent 35%),
+        radial-gradient(circle at 90% 10%, rgba(76, 175, 80, 0.05), transparent 35%);
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: linear-gradient(rgba(0, 180, 80, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 180, 80, 0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+    }
+
+    #particles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .dashboard {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      padding: 8px;
+      gap: 6px;
+    }
+
+    .top-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header-tabs {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .header-tab {
+      padding: 7px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.65);
+      text-decoration: none;
+      border: 1px solid rgba(0, 180, 80, 0.25);
+      border-radius: 20px;
+      background: rgba(0, 50, 25, 0.5);
+      transition: all 0.3s;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .header-tab:hover,
+    .header-tab.active {
+      color: #fff;
+      background: linear-gradient(135deg, #006633, #00994d);
+      border-color: var(--green);
+      box-shadow: 0 0 15px var(--leaf-dim);
+    }
+
+    .header-tab.active {
+      background: linear-gradient(135deg, #008844, #00aa55, #00cc66);
+    }
+
+    .header-title {
+      flex: 1;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 8px;
+      background: linear-gradient(90deg, var(--green), #fff, var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-time {
+      padding: 7px 16px;
+      font-family: 'Orbitron', monospace;
+      font-size: 14px;
+      color: var(--green);
+      letter-spacing: 1px;
+      background: rgba(0, 40, 20, 0.5);
+      border: 1px solid rgba(0, 200, 100, 0.2);
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .main-body {
+      flex: 1;
+      display: flex;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .left-col {
+      width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .right-col {
+      width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .center-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 6px;
+      padding: 10px 12px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0, 200, 100, 0.6), transparent);
+    }
+
+    .panel .corner-tl,
+    .panel .corner-tr,
+    .panel .corner-bl,
+    .panel .corner-br {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-color: var(--green);
+      border-style: solid;
+    }
+
+    .panel .corner-tl {
+      top: -1px;
+      left: -1px;
+      border-width: 2px 0 0 2px;
+    }
+
+    .panel .corner-tr {
+      top: -1px;
+      right: -1px;
+      border-width: 2px 2px 0 0;
+    }
+
+    .panel .corner-bl {
+      bottom: -1px;
+      left: -1px;
+      border-width: 0 0 2px 2px;
+    }
+
+    .panel .corner-br {
+      bottom: -1px;
+      right: -1px;
+      border-width: 0 2px 2px 0;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      padding-left: 8px;
+      border-left: 3px solid var(--green);
+      color: rgba(255, 255, 255, 0.9);
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title .tag {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(0, 200, 100, 0.2);
+      color: var(--green);
+      letter-spacing: 0;
+    }
+
+    .chart-box {
+      width: 100%;
+    }
+
+    .top-left-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .stat-cards-panel {
+      width: 160px;
+      flex-shrink: 0;
+    }
+
+    .pie-panel {
+      flex: 1;
+    }
+
+    .stat-number-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-num-card {
+      background: rgba(0, 180, 80, 0.06);
+      border: 1px solid rgba(0, 180, 80, 0.15);
+      border-radius: 4px;
+      padding: 8px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .stat-num-card:hover {
+      background: rgba(0, 180, 80, 0.1);
+      border-color: rgba(0, 180, 80, 0.3);
+    }
+
+    .stat-num-card .num-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(180deg, var(--green), var(--leaf));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-num-card .num-label {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.45);
+      margin-top: 2px;
+    }
+
+    .stat-num-card.c-gold .num-val {
+      background: linear-gradient(180deg, var(--gold), #ffaa00);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-num-card.c-orange .num-val {
+      background: linear-gradient(180deg, var(--orange), #ff6600);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-num-card.c-purple .num-val {
+      background: linear-gradient(180deg, var(--purple), #7b1fa2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .indicator-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .indicator-item {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 180, 80, 0.04);
+      border-radius: 4px;
+      padding: 6px 8px;
+      border: 1px solid rgba(0, 180, 80, 0.1);
+    }
+
+    .indicator-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .indicator-info .i-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .indicator-info .i-label {
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .map-container {
+      flex: 1;
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 6px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .map-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      z-index: 5;
+      background: linear-gradient(90deg, transparent, var(--green), var(--gold), transparent);
+    }
+
+    #map-chart {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-layer-controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .layer-toggle {
+      padding: 4px 10px;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.55);
+      background: rgba(0, 25, 12, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(8px);
+      text-align: left;
+    }
+
+    .layer-toggle:hover {
+      border-color: rgba(0, 180, 80, 0.4);
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .layer-toggle.on {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(0, 180, 80, 0.1);
+    }
+
+    .layer-toggle .ldot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .map-bottom-controls {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .map-ctrl-btn {
+      padding: 5px 12px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.6);
+      background: rgba(0, 30, 15, 0.85);
+      border: 1px solid rgba(0, 180, 80, 0.25);
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .map-ctrl-btn:hover,
+    .map-ctrl-btn.active {
+      color: #fff;
+      background: rgba(0, 180, 80, 0.2);
+      border-color: var(--green);
+      box-shadow: 0 0 12px var(--leaf-dim);
+    }
+
+    .map-loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: var(--green);
+      font-size: 14px;
+      z-index: 20;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 0.4;
+      }
+
+      50% {
+        opacity: 1;
+      }
+    }
+
+    .rank-list {
+      list-style: none;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 11px;
+      transition: all 0.3s;
+      cursor: default;
+    }
+
+    .rank-item:hover {
+      background: rgba(0, 180, 80, 0.05);
+      padding-left: 4px;
+    }
+
+    .rank-no {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      text-align: center;
+      line-height: 16px;
+      font-size: 9px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .rank-no.top3 {
+      background: linear-gradient(135deg, #ffd700, #ff8c00);
+      color: #000;
+    }
+
+    .rank-no.normal {
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .rank-name-el {
+      flex: 1;
+      color: rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rank-bar-w {
+      width: 50px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 2px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .rank-bar-in {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.8s ease;
+    }
+
+    .rank-score {
+      width: 26px;
+      text-align: right;
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .data-table th {
+      background: rgba(0, 180, 80, 0.1);
+      color: var(--green);
+      padding: 5px 6px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(0, 180, 80, 0.2);
+    }
+
+    .data-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .data-table tr:hover td {
+      background: rgba(0, 180, 80, 0.05);
+    }
+
+    .table-tag {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 2px;
+      font-size: 9px;
+      color: #fff;
+    }
+
+    .bottom-section {
+      height: 260px;
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .bottom-left {
+      flex: 1.2;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bottom-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-scroll-area {
+      height: 90px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .info-scroll-inner {
+      animation: scrollUp 25s linear infinite;
+    }
+
+    .info-scroll-line {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-scroll-line .is-time {
+      color: var(--green);
+      font-family: 'Orbitron', monospace;
+      font-size: 9px;
+      flex-shrink: 0;
+    }
+
+    @keyframes scrollUp {
+      0% {
+        transform: translateY(0);
+      }
+
+      100% {
+        transform: translateY(-50%);
+      }
+    }
+
+    @media (max-width:1500px) {
+
+      .left-col,
+      .right-col {
+        width: 320px;
+      }
+    }
+
+    @media (max-width:1200px) {
+
+      .left-col,
+      .right-col {
+        display: none;
+      }
+
+      .bottom-section {
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-layer"></div>
+  <div class="grid-bg"></div>
+  <canvas id="particles"></canvas>
+
+  <div class="dashboard">
+    <div class="top-section">
+      <div class="header-tabs">
+        <span class="header-tab">种植监测</span>
+        <span class="header-tab active">产量分析</span>
+        <span class="header-tab"><a href="2-index.html">返回首页</a></span>
+      </div>
+      <div class="header-title">智慧农作物种植大数据可视化平台</div>
+      <div class="header-time" id="clock"></div>
+    </div>
+
+    <div class="main-body">
+      <!-- 左列 -->
+      <div class="left-col">
+        <div class="top-left-row">
+          <div class="panel stat-cards-panel">
+            <div class="corner-tl"></div>
+            <div class="corner-tr"></div>
+            <div class="corner-bl"></div>
+            <div class="corner-br"></div>
+            <div class="panel-title">数据总览 <span class="tag">OVERVIEW</span></div>
+            <div class="stat-number-grid">
+              <div class="stat-num-card">
+                <div class="num-val" id="s1">12800</div>
+                <div class="num-label">种植基地总数</div>
+              </div>
+              <div class="stat-num-card c-gold">
+                <div class="num-val" id="s2">6.8</div>
+                <div class="num-label">年增产率%</div>
+              </div>
+              <div class="stat-num-card c-orange">
+                <div class="num-val" id="s3">12</div>
+                <div class="num-label">今日新增基地</div>
+              </div>
+              <div class="stat-num-card c-purple">
+                <div class="num-val" id="s4">53</div>
+                <div class="num-label">预警任务</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel pie-panel">
+            <div class="corner-tl"></div>
+            <div class="corner-tr"></div>
+            <div class="corner-bl"></div>
+            <div class="corner-br"></div>
+            <div class="panel-title">作物类型分布 <span class="tag">PIE</span></div>
+            <div class="chart-box" id="pie-chart" style="height:calc(100% - 28px);"></div>
+          </div>
+        </div>
+        <div class="panel indicator-row">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="indicator-item">
+            <div class="indicator-icon" style="background:rgba(0,200,100,0.15);color:#00c864;">🌾</div>
+            <div class="indicator-info">
+              <div class="i-val" id="ind1">1.28</div>
+              <div class="i-label">粮食总产(亿吨)</div>
+            </div>
+          </div>
+          <div class="indicator-item">
+            <div class="indicator-icon" style="background:rgba(255,152,0,0.15);color:#ff9800;">🌽</div>
+            <div class="indicator-info">
+              <div class="i-val" id="ind2">2.73</div>
+              <div class="i-label">玉米产量(亿吨)</div>
+            </div>
+          </div>
+          <div class="indicator-item">
+            <div class="indicator-icon" style="background:rgba(255,215,0,0.15);color:#ffd700;">🌾</div>
+            <div class="indicator-info">
+              <div class="i-val" id="ind3">1.37</div>
+              <div class="i-label">小麦产量(亿吨)</div>
+            </div>
+          </div>
+          <div class="indicator-item">
+            <div class="indicator-icon" style="background:rgba(171,71,188,0.15);color:#ab47bc;">🫘</div>
+            <div class="indicator-info">
+              <div class="i-val" id="ind4">0.24</div>
+              <div class="i-label">大豆产量(亿吨)</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="flex:1;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">区域种植面积 <span class="tag">BAR</span></div>
+          <div class="chart-box" id="bar-chart" style="height:calc(100% - 28px);"></div>
+        </div>
+      </div>
+
+      <!-- 中间：3D农作物种植地图 -->
+      <div class="center-col">
+        <div class="map-container">
+          <div id="map-chart"></div>
+          <div class="map-loading" id="map-loading">正在加载中国地图数据...</div>
+          <div class="map-layer-controls">
+            <button class="layer-toggle on" onclick="toggleLayer(this,'all')"><span class="ldot"
+                style="background:#fff;"></span>全部图层</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'rice')"><span class="ldot"
+                style="background:#4caf50;"></span>水稻</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'wheat')"><span class="ldot"
+                style="background:#ffd700;"></span>小麦</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'corn')"><span class="ldot"
+                style="background:#ff9800;"></span>玉米</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'soybean')"><span class="ldot"
+                style="background:#ab47bc;"></span>大豆</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'cotton')"><span class="ldot"
+                style="background:#e0e0e0;"></span>棉花</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'rapeseed')"><span class="ldot"
+                style="background:#ffc107;"></span>油菜</button>
+          </div>
+          <div class="map-bottom-controls">
+            <button class="map-ctrl-btn active" onclick="switchMapView('geo3d',this)">🗺️ 3D中国地图</button>
+            <button class="map-ctrl-btn" onclick="switchMapView('scatter3d',this)">📍 3D散点</button>
+            <button class="map-ctrl-btn active" onclick="toggleAutoRotate(this)">🔄 自动旋转</button>
+            <button class="map-ctrl-btn on" onclick="toggleFlyLine(this)">✈️ 飞线动画</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右列 -->
+      <div class="right-col">
+        <div class="panel" style="flex:1;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">主产区产量排名 <span class="tag">TOP 10</span></div>
+          <ul class="rank-list" id="rank-list"></ul>
+        </div>
+        <div class="panel" style="flex:1;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">粮食安全指数 <span class="tag">GAUGE</span></div>
+          <div class="chart-box" id="gauge-chart" style="height:calc(100% - 28px);"></div>
+        </div>
+        <div class="panel" style="flex:1;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">作物生长监测 <span class="tag">TABLE</span></div>
+          <table class="data-table" id="data-table">
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>区域</th>
+                <th>作物</th>
+                <th>长势</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="panel" style="flex:0.8;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">农事动态信息流 <span class="tag">LIVE</span></div>
+          <div class="info-scroll-area">
+            <div class="info-scroll-inner" id="live-feed"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-section">
+      <div class="bottom-left panel">
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+        <div class="panel-title">各作物产量趋势 <span class="tag">LINE+BAR</span></div>
+        <div class="chart-box" id="main-line-chart" style="height:calc(100% - 28px);"></div>
+      </div>
+      <div class="bottom-right panel">
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+        <div class="panel-title">多维度分析 <span class="tag">RADAR+LINE</span></div>
+        <div class="chart-box" id="radar-line-chart" style="height:calc(100% - 28px);"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 粒子背景 ====================
+    (function () {
+      var c = document.getElementById('particles'), ctx = c.getContext('2d');
+      var w, h, particles = [];
+      function resize() { w = c.width = innerWidth; h = c.height = innerHeight; }
+      resize(); window.addEventListener('resize', resize);
+      for (var i = 0; i < 60; i++) particles.push({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25, r: Math.random() * 1.5 + 0.5, a: Math.random() * 0.35 + 0.08 });
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i]; p.x += p.vx; p.y += p.vy;
+          if (p.x < 0) p.x = w; if (p.x > w) p.x = 0; if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,180,80,' + p.a + ')'; ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // ==================== 时钟 ====================
+    function updateClock() {
+      var now = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
+      var days = ['日', '一', '二', '三', '四', '五', '六'];
+      document.getElementById('clock').textContent = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + days[now.getDay()] + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    }
+    updateClock(); setInterval(updateClock, 1000);
+
+    // ==================== 农作物数据 ====================
+    var cropData = [
+      // 水稻产区
+      { name: '湖南水稻主产区', coords: [112.9, 28.2], value: 96, type: 'rice' },
+      { name: '江西水稻主产区', coords: [115.9, 28.7], value: 92, type: 'rice' },
+      { name: '黑龙江水稻产区', coords: [126.6, 45.8], value: 94, type: 'rice' },
+      { name: '江苏水稻产区', coords: [118.8, 32.1], value: 89, type: 'rice' },
+      { name: '四川水稻产区', coords: [104.1, 30.7], value: 87, type: 'rice' },
+      { name: '湖北水稻产区', coords: [114.3, 30.6], value: 91, type: 'rice' },
+      { name: '安徽水稻产区', coords: [117.3, 31.9], value: 85, type: 'rice' },
+      { name: '广西水稻产区', coords: [108.3, 22.8], value: 83, type: 'rice' },
+      { name: '广东水稻产区', coords: [113.3, 23.1], value: 88, type: 'rice' },
+      // 小麦产区
+      { name: '河南小麦主产区', coords: [113.7, 34.8], value: 98, type: 'wheat' },
+      { name: '山东小麦主产区', coords: [117.0, 36.7], value: 95, type: 'wheat' },
+      { name: '河北小麦产区', coords: [114.5, 38.0], value: 90, type: 'wheat' },
+      { name: '安徽小麦产区', coords: [117.3, 32.6], value: 86, type: 'wheat' },
+      { name: '江苏小麦产区', coords: [118.8, 33.5], value: 84, type: 'wheat' },
+      { name: '陕西小麦产区', coords: [108.9, 34.3], value: 82, type: 'wheat' },
+      { name: '甘肃小麦产区', coords: [103.8, 36.1], value: 76, type: 'wheat' },
+      { name: '新疆小麦产区', coords: [87.6, 43.8], value: 78, type: 'wheat' },
+      // 玉米产区
+      { name: '黑龙江玉米主产区', coords: [126.6, 46.8], value: 97, type: 'corn' },
+      { name: '吉林玉米主产区', coords: [125.3, 43.9], value: 94, type: 'corn' },
+      { name: '辽宁玉米产区', coords: [123.4, 41.8], value: 88, type: 'corn' },
+      { name: '内蒙古玉米产区', coords: [111.7, 43.5], value: 85, type: 'corn' },
+      { name: '山东玉米产区', coords: [117.0, 35.5], value: 83, type: 'corn' },
+      { name: '河南玉米产区', coords: [113.7, 33.8], value: 81, type: 'corn' },
+      { name: '河北玉米产区', coords: [114.5, 37.0], value: 80, type: 'corn' },
+      // 大豆产区
+      { name: '黑龙江大豆主产区', coords: [126.6, 47.5], value: 96, type: 'soybean' },
+      { name: '内蒙古大豆产区', coords: [120.0, 46.1], value: 88, type: 'soybean' },
+      { name: '安徽大豆产区', coords: [117.3, 31.0], value: 82, type: 'soybean' },
+      { name: '河南大豆产区', coords: [114.0, 34.0], value: 79, type: 'soybean' },
+      { name: '吉林大豆产区', coords: [126.0, 43.0], value: 85, type: 'soybean' },
+      // 棉花产区
+      { name: '新疆棉花主产区', coords: [82.9, 41.3], value: 99, type: 'cotton' },
+      { name: '山东棉花产区', coords: [116.5, 36.0], value: 78, type: 'cotton' },
+      { name: '河北棉花产区', coords: [115.5, 38.0], value: 75, type: 'cotton' },
+      { name: '湖北棉花产区', coords: [113.0, 30.5], value: 72, type: 'cotton' },
+      { name: '安徽棉花产区', coords: [117.0, 32.0], value: 70, type: 'cotton' },
+      // 油菜产区
+      { name: '湖北油菜主产区', coords: [112.3, 30.8], value: 93, type: 'rapeseed' },
+      { name: '四川油菜产区', coords: [105.5, 30.0], value: 90, type: 'rapeseed' },
+      { name: '湖南油菜产区', coords: [111.5, 27.5], value: 87, type: 'rapeseed' },
+      { name: '安徽油菜产区', coords: [117.5, 30.5], value: 84, type: 'rapeseed' },
+      { name: '江西油菜产区', coords: [115.0, 27.8], value: 81, type: 'rapeseed' },
+      { name: '贵州油菜产区', coords: [106.7, 26.6], value: 79, type: 'rapeseed' }
+    ];
+
+    var typeConfig = {
+      rice: { color: '#4caf50', name: '水稻', icon: '🌾' },
+      wheat: { color: '#ffd700', name: '小麦', icon: '🌾' },
+      corn: { color: '#ff9800', name: '玉米', icon: '🌽' },
+      soybean: { color: '#ab47bc', name: '大豆', icon: '🫘' },
+      cotton: { color: '#e0e0e0', name: '棉花', icon: '☁️' },
+      rapeseed: { color: '#ffc107', name: '油菜', icon: '🌼' }
+    };
+
+    var activeLayers = new Set(['rice', 'wheat', 'corn', 'soybean', 'cotton', 'rapeseed']);
+    var showFlyLines = true;
+    var currentMapMode = 'geo3d';
+    var mapChart = null;
+    var chinaGeoJSON = false;
+
+    function getFiltered() { return cropData.filter(function (p) { return activeLayers.has(p.type); }); }
+
+    // ==================== 飞线数据 ====================
+    function genFlyLines(projs) {
+      var lines = [], major = projs.filter(function (p) { return p.value >= 88; });
+      for (var i = 0; i < major.length; i++) {
+        for (var j = i + 1; j < Math.min(major.length, i + 2); j++) {
+          lines.push({ coords: [major[i].coords, major[j].coords] });
+        }
+      }
+      return lines;
+    }
+
+    // ==================== 地图检查与加载 ====================
+    function isChinaMapReady() {
+      try { return !!echarts.getMap('china'); } catch (e) { return false; }
+    }
+
+    function fetchChinaGeoJSON(callback) {
+      var urls = [
+        'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json',
+        'https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/json/china.json'
+      ];
+      function tryUrl(idx) {
+        if (idx >= urls.length) { callback(null); return; }
+        fetch(urls[idx]).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function (json) {
+          console.log('GeoJSON加载成功: ' + urls[idx]);
+          callback(json);
+        }).catch(function () { tryUrl(idx + 1); });
+      }
+      tryUrl(0);
+    }
+
+    function ensureChinaMap(callback) {
+      if (isChinaMapReady()) { callback(true); return; }
+      fetchChinaGeoJSON(function (geoJson) {
+        if (geoJson) { echarts.registerMap('china', geoJson); chinaGeoJSON = true; callback(true); }
+        else { callback(false); }
+      });
+    }
+
+    // ==================== 3D中国地图(geo3D) ====================
+    function buildGeo3DOpt() {
+      var filtered = getFiltered();
+      var scatterData = [];
+      var barData = [];
+      for (var i = 0; i < filtered.length; i++) {
+        var item = filtered[i];
+        var color = typeConfig[item.type] ? typeConfig[item.type].color : '#4caf50';
+        scatterData.push({
+          name: item.name,
+          value: [item.coords[0], item.coords[1], item.value],
+          itemStyle: { color: color }
+        });
+        barData.push({
+          name: item.name,
+          value: [item.coords[0], item.coords[1], item.value * 80],
+          itemStyle: { color: color, opacity: 0.75 }
+        });
+      }
+
+      var seriesList = [
+        {
+          type: 'scatter3D',
+          coordinateSystem: 'geo3D',
+          symbolSize: function (val) { return Math.max(12, val[2] / 4); },
+          itemStyle: { opacity: 0.95, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
+          label: {
+            show: true, formatter: '{b}', position: 'top', distance: 3,
+            textStyle: { color: '#fff', fontSize: 10, backgroundColor: 'rgba(0,0,0,0.65)', padding: [2, 5], borderRadius: 2 }
+          },
+          emphasis: {
+            label: { show: true, fontSize: 12, textStyle: { color: '#fff', backgroundColor: 'rgba(0,180,80,0.6)' } },
+            itemStyle: { color: '#ffffff' }
+          },
+          data: scatterData
+        },
+        {
+          type: 'bar3D',
+          coordinateSystem: 'geo3D',
+          barSize: 0.6,
+          shading: 'lambert',
+          bevelSize: 0.3,
+          label: { show: false },
+          emphasis: { label: { show: true, textStyle: { fontSize: 12, color: '#fff' } } },
+          data: barData
+        }
+      ];
+
+      if (showFlyLines) {
+        seriesList.push({
+          type: 'lines3D',
+          coordinateSystem: 'geo3D',
+          effect: { show: true, period: 3, trailWidth: 4, trailLength: 0.15, trailColor: '#4caf50', trailOpacity: 0.6 },
+          lineStyle: { width: 1.5, color: 'rgba(0,180,80,0.3)', opacity: 0.5 },
+          blendMode: 'lighter',
+          data: genFlyLines(filtered)
+        });
+      }
+
+      return {
+        backgroundColor: 'transparent',
+        geo3D: {
+          map: 'china',
+          roam: true,
+          boxDepth: 100,
+          regionHeight: 4,
+          viewControl: {
+            autoRotate: true, autoRotateSpeed: 3,
+            distance: 120, alpha: 45, beta: 5,
+            minDistance: 60, maxDistance: 260, damping: 0.85
+          },
+          shading: 'realistic',
+          realisticMaterial: { roughness: 0.5, metalness: 0.0 },
+          postEffect: { enable: true, bloom: { enable: true, intensity: 0.08 }, SSAO: { enable: true, radius: 3, intensity: 1.2 } },
+          light: {
+            main: { intensity: 2.0, shadow: true, shadowQuality: 'high', alpha: 30, beta: 40 },
+            ambient: { intensity: 0.4 }
+          },
+          environment: 'none',
+          groundPlane: { show: false },
+          itemStyle: {
+            color: '#0a4a2b',
+            borderColor: 'rgba(0,200,100,0.45)',
+            borderWidth: 1.2,
+            opacity: 0.9
+          },
+          emphasis: {
+            itemStyle: { color: '#106040' },
+            label: { show: true, textStyle: { color: '#fff', fontSize: 12 } }
+          },
+          label: {
+            show: true,
+            textStyle: { color: 'rgba(255,255,255,0.55)', fontSize: 9, backgroundColor: 'transparent' }
+          },
+          regions: generateRegionColors()
+        },
+        series: seriesList
+      };
+    }
+
+    function generateRegionColors() {
+      var provinces = [
+        '北京', '天津', '上海', '重庆', '河北', '河南', '云南', '辽宁', '黑龙江', '湖南',
+        '安徽', '山东', '新疆', '江苏', '浙江', '江西', '湖北', '广西', '甘肃', '山西',
+        '内蒙古', '陕西', '吉林', '福建', '贵州', '广东', '青海', '西藏', '四川', '宁夏',
+        '海南', '台湾', '香港', '澳门', '南海诸岛'
+      ];
+      var colors = ['#0a4a2b', '#0c4d30', '#084525', '#0b4c2e', '#0e5035', '#0a4828', '#0d4f32', '#09472a', '#0f5238', '#084423',
+        '#0b4b2d', '#0c4e31', '#0a4929', '#0d5034', '#073f20', '#0e5136', '#09462c', '#0b4d2f', '#0f5339', '#084322',
+        '#0a4c2e', '#0c4f32', '#084524', '#0d5035', '#09482b', '#0e5237', '#074021', '#0b4e30', '#0a4b2d', '#0c4e31',
+        '#084526', '#0d5136', '#09472a', '#0a4a2b', '#0b4d2f'];
+      var regions = [];
+      for (var i = 0; i < provinces.length; i++) {
+        regions.push({ name: provinces[i], itemStyle: { color: colors[i % colors.length], opacity: 0.9 } });
+      }
+      return regions;
+    }
+
+    // ==================== 3D散点分布 ====================
+    function buildScatter3DOpt() {
+      var filtered = getFiltered();
+      var barData = [], scatterData = [];
+      for (var i = 0; i < filtered.length; i++) {
+        var item = filtered[i];
+        var color = typeConfig[item.type] ? typeConfig[item.type].color : '#4caf50';
+        barData.push({ value: [item.coords[0], item.coords[1], item.value], name: item.name, itemStyle: { color: color, opacity: 0.85 } });
+        scatterData.push({ value: [item.coords[0], item.coords[1], item.value], name: item.name, itemStyle: { color: '#fff', opacity: 0.9 } });
+      }
+      return {
+        backgroundColor: 'transparent',
+        tooltip: { formatter: function (p) { return p.name + '<br/>产量指数:' + p.value[2]; } },
+        visualMap: { show: false, min: 60, max: 100, inRange: { color: ['#4caf50', '#ffd700', '#ff9800', '#ab47bc'] } },
+        xAxis3D: { type: 'value', name: '经度', min: 75, max: 135, nameTextStyle: { color: 'rgba(255,255,255,0.5)' }, axisLabel: { color: 'rgba(255,255,255,0.4)' } },
+        yAxis3D: { type: 'value', name: '纬度', min: 18, max: 55, nameTextStyle: { color: 'rgba(255,255,255,0.5)' }, axisLabel: { color: 'rgba(255,255,255,0.4)' } },
+        zAxis3D: { type: 'value', name: '产量指数', min: 0, max: 110, nameTextStyle: { color: 'rgba(255,255,255,0.5)' }, axisLabel: { color: 'rgba(255,255,255,0.4)' } },
+        grid3D: {
+          boxWidth: 180, boxHeight: 60, boxDepth: 130,
+          viewControl: { autoRotate: true, autoRotateSpeed: 4, distance: 280, alpha: 30, beta: 40 },
+          light: { main: { intensity: 1.5, shadow: true }, ambient: { intensity: 0.4 } },
+          postEffect: { enable: true, bloom: { enable: true, intensity: 0.12 } },
+          environment: 'transparent',
+          axisLine: { lineStyle: { color: 'rgba(0,180,80,0.2)' } },
+          splitLine: { lineStyle: { color: 'rgba(0,180,80,0.05)' } }
+        },
+        series: [{
+          type: 'bar3D', shading: 'realistic', realisticMaterial: { roughness: 0.4, metalness: 0.2 },
+          barSize: 2, data: barData, label: { show: false },
+          emphasis: { label: { show: true, textStyle: { fontSize: 12, color: '#fff' } } }
+        }, {
+          type: 'scatter3D', symbolSize: function (val) { return Math.max(6, val[2] / 5); },
+          data: scatterData,
+          label: { show: true, formatter: '{b}', textStyle: { color: '#fff', fontSize: 8, backgroundColor: 'rgba(0,0,0,0.5)', padding: [1, 3] } },
+          zlevel: 1
+        }]
+      };
+    }
+
+    // ==================== 地图视图切换 ====================
+    function switchMapView(mode, btn) {
+      currentMapMode = mode;
+      var btns = document.querySelectorAll('.map-ctrl-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var txt = btns[i].textContent;
+        if (txt.indexOf('旋转') === -1 && txt.indexOf('飞线') === -1) btns[i].classList.remove('active');
+      }
+      if (btn) btn.classList.add('active');
+      if (mode === 'geo3d' && isChinaMapReady()) {
+        mapChart.setOption(buildGeo3DOpt(), true);
+      } else if (mode === 'scatter3d') {
+        mapChart.setOption(buildScatter3DOpt(), true);
+      }
+    }
+
+    function toggleAutoRotate(btn) {
+      btn.classList.toggle('active');
+      if (!mapChart) return;
+      var opt = mapChart.getOption();
+      var vc = null;
+      if (opt.geo3D && opt.geo3D[0]) vc = opt.geo3D[0].viewControl;
+      else if (opt.grid3D && opt.grid3D[0]) vc = opt.grid3D[0].viewControl;
+      if (vc) {
+        vc.autoRotate = btn.classList.contains('active');
+        if (vc.autoRotate) vc.autoRotateSpeed = 3;
+        mapChart.setOption(opt);
+      }
+    }
+
+    function toggleFlyLine(btn) {
+      btn.classList.toggle('active');
+      showFlyLines = btn.classList.contains('active');
+      refreshMap();
+    }
+
+    function toggleLayer(btn, type) {
+      if (type === 'all') {
+        var on = btn.classList.contains('active');
+        var toggles = document.querySelectorAll('.layer-toggle');
+        for (var i = 0; i < toggles.length; i++) {
+          if (on) toggles[i].classList.remove('active');
+          else toggles[i].classList.add('active');
+        }
+        if (on) activeLayers.clear();
+        else activeLayers = new Set(['rice', 'wheat', 'corn', 'soybean', 'cotton', 'rapeseed']);
+      } else {
+        btn.classList.toggle('active');
+        if (btn.classList.contains('active')) activeLayers.add(type);
+        else activeLayers.delete(type);
+      }
+      refreshMap();
+    }
+
+    function refreshMap() {
+      if (!mapChart) return;
+      if (currentMapMode === 'geo3d' && isChinaMapReady()) mapChart.setOption(buildGeo3DOpt(), true);
+      else if (currentMapMode === 'scatter3d') mapChart.setOption(buildScatter3DOpt(), true);
+    }
+
+    // ==================== 饼图 ====================
+    function initPieChart() {
+      var pieChart = echarts.init(document.getElementById('pie-chart'));
+      var pieData = [];
+      var keys = Object.keys(typeConfig);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i], v = typeConfig[k];
+        var cnt = cropData.filter(function (d) { return d.type === k; }).length;
+        pieData.push({ name: v.name, value: cnt, itemStyle: { color: v.color } });
+      }
+      pieChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'item', formatter: '{b}: {c}个产区 ({d}%)' },
+        legend: { orient: 'vertical', right: 2, top: 'center', textStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 9 }, itemWidth: 10, itemHeight: 8, itemGap: 6 },
+        series: [{
+          type: 'pie', radius: ['38%', '68%'], center: ['38%', '50%'],
+          avoidLabelOverlap: true,
+          itemStyle: { borderRadius: 4, borderColor: '#020f0a', borderWidth: 2 },
+          label: { show: true, color: 'rgba(255,255,255,0.7)', fontSize: 8, formatter: '{b}\n{d}%', padding: [1, 3] },
+          labelLine: { lineStyle: { color: 'rgba(255,255,255,0.15)' } },
+          emphasis: { label: { fontSize: 10, fontWeight: 'bold' }, itemStyle: { shadowBlur: 18, shadowColor: 'rgba(0,180,80,0.25)' } },
+          data: pieData
+        }]
+      });
+      window.addEventListener('resize', function () { pieChart.resize(); });
+    }
+
+    // ==================== 柱状图 ====================
+    function initBarChart() {
+      var barChart = echarts.init(document.getElementById('bar-chart'));
+      var regions = [
+        { name: '东北', count: 186, color: '#4caf50' }, { name: '华北', count: 152, color: '#66bb6a' },
+        { name: '华东', count: 168, color: '#ffd700' }, { name: '华中', count: 195, color: '#81c784' },
+        { name: '华南', count: 98, color: '#ff9800' }, { name: '西南', count: 132, color: '#ffc107' },
+        { name: '西北', count: 87, color: '#ab47bc' }
+      ];
+      var barData = [];
+      for (var i = 0; i < regions.length; i++) {
+        barData.push({
+          value: regions[i].count,
+          itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: regions[i].color }, { offset: 1, color: 'rgba(0,0,0,0.15)' }]),
+            borderRadius: [3, 3, 0, 0]
+          }
+        });
+      }
+      barChart.setOption({
+        backgroundColor: 'transparent', tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: 42, right: 12, top: 8, bottom: 22 },
+        xAxis: { type: 'category', data: regions.map(function (r) { return r.name; }), axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 9 }, axisLine: { lineStyle: { color: 'rgba(0,180,80,0.2)' } } },
+        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,180,80,0.05)' } }, axisLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 9 }, axisLine: { show: false } },
+        series: [{ type: 'bar', barWidth: '48%', data: barData, emphasis: { itemStyle: { shadowBlur: 12, shadowColor: 'rgba(0,180,80,0.3)' } } }]
+      });
+      window.addEventListener('resize', function () { barChart.resize(); });
+    }
+
+    // ==================== 排名 ====================
+    function renderRank() {
+      var sorted = cropData.slice().sort(function (a, b) { return b.value - a.value; });
+      var html = '';
+      for (var i = 0; i < Math.min(10, sorted.length); i++) {
+        var p = sorted[i];
+        var cls = i < 3 ? 'top3' : 'normal';
+        var color = typeConfig[p.type] ? typeConfig[p.type].color : '#4caf50';
+        html += '<li class="rank-item"><span class="rank-no ' + cls + '">' + (i + 1) + '</span><span class="rank-name-el">' + p.name + '</span><div class="rank-bar-w"><div class="rank-bar-in" style="width:' + p.value + '%;background:' + color + '"></div></div><span class="rank-score">' + p.value + '</span></li>';
+      }
+      document.getElementById('rank-list').innerHTML = html;
+    }
+
+    // ==================== 仪表盘 ====================
+    function initGaugeChart() {
+      var gaugeChart = echarts.init(document.getElementById('gauge-chart'));
+      gaugeChart.setOption({
+        backgroundColor: 'transparent',
+        series: [{
+          type: 'gauge', startAngle: 210, endAngle: -30, min: 0, max: 100, radius: '92%', center: ['50%', '58%'],
+          progress: { show: true, width: 11, roundCap: true, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#4caf50' }, { offset: 1, color: '#ffd700' }]) } },
+          pointer: { length: '54%', width: 3.5, itemStyle: { color: '#4caf50' } },
+          axisLine: { lineStyle: { width: 11, color: [[1, 'rgba(0,180,80,0.12)']] } },
+          axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false },
+          title: { show: true, offsetCenter: [0, '28%'], fontSize: 11, color: 'rgba(255,255,255,0.45)' },
+          detail: { valueAnimation: true, fontSize: 26, fontWeight: 700, fontFamily: 'Orbitron', offsetCenter: [0, '0%'], formatter: '{value}', color: '#4caf50' },
+          data: [{ value: 91, name: '粮食安全指数' }]
+        }]
+      });
+      setInterval(function () { var v = 86 + Math.floor(Math.random() * 12); gaugeChart.setOption({ series: [{ data: [{ value: v, name: '粮食安全指数' }] }] }); }, 5000);
+      window.addEventListener('resize', function () { gaugeChart.resize(); });
+    }
+
+    // ==================== 表格 ====================
+    function renderTable() {
+      var rows = [
+        { id: 1, name: '东北平原', cat: '水稻', rate: '优' }, { id: 2, name: '华北平原', cat: '小麦', rate: '良' },
+        { id: 3, name: '松辽平原', cat: '玉米', rate: '优' }, { id: 4, name: '长江中下游', cat: '油菜', rate: '良' },
+        { id: 5, name: '新疆盆地', cat: '棉花', rate: '优' }, { id: 6, name: '黄淮海', cat: '大豆', rate: '中' },
+        { id: 7, name: '江汉平原', cat: '水稻', rate: '优' }
+      ];
+      var catColors = { 水稻: '#4caf50', 小麦: '#ffd700', 玉米: '#ff9800', 大豆: '#ab47bc', 棉花: '#e0e0e0', 油菜: '#ffc107' };
+      var rateColors = { 优: '#4caf50', 良: '#ffd700', 中: '#ff9800' };
+      var html = '';
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var c = catColors[r.cat] || '#888';
+        var rc = rateColors[r.rate] || '#888';
+        html += '<tr><td>' + r.id + '</td><td>' + r.name + '</td><td><span class="table-tag" style="background:' + c + '30;color:' + c + '">' + r.cat + '</span></td><td style="color:' + rc + ';font-weight:700;">' + r.rate + '</td></tr>';
+      }
+      document.querySelector('#data-table tbody').innerHTML = html;
+    }
+
+    // ==================== 实时动态 ====================
+    function renderLiveFeed() {
+      var msgs = [
+        { t: '15:32', txt: '黑龙江水稻产区春耕进度达85%' },
+        { t: '15:28', txt: '河南冬小麦进入拔节期，长势良好' },
+        { t: '15:25', txt: '新疆棉花播种面积同比增加3.2%' },
+        { t: '15:20', txt: '吉林玉米主产区土壤墒情适宜' },
+        { t: '15:15', txt: '湖北油菜进入花期，预计产量增长5%' },
+        { t: '15:10', txt: '山东小麦产区实施病虫害统防统治' },
+        { t: '15:05', txt: '安徽大豆种植结构调整有序推进' },
+        { t: '15:00', txt: '四川水稻育秧工作全面展开' },
+        { t: '14:55', txt: '内蒙古玉米产区节水灌溉工程推进中' },
+        { t: '14:50', txt: '江西双季稻早稻插秧进度过半' },
+        { t: '14:45', txt: '甘肃旱作农业技术示范成效显著' },
+        { t: '14:40', txt: '全国夏粮丰收基础逐步夯实' }
+      ];
+      var html = '';
+      for (var i = 0; i < msgs.length; i++) {
+        html += '<div class="info-scroll-line"><span class="is-time">' + msgs[i].t + '</span>' + msgs[i].txt + '</div>';
+      }
+      document.getElementById('live-feed').innerHTML = html + html;
+    }
+
+    // ==================== 底部左：折线+柱状 ====================
+    function initMainLineChart() {
+      var chart = echarts.init(document.getElementById('main-line-chart'));
+      chart.setOption({
+        backgroundColor: 'transparent', tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+        legend: { top: 2, right: 10, textStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 9 }, itemWidth: 14, itemHeight: 8, data: ['水稻', '小麦', '增长率'] },
+        grid: { left: 45, right: 15, top: 28, bottom: 24 },
+        xAxis: { type: 'category', data: ['黑龙江', '河南', '山东', '湖南', '安徽', '江苏', '四川', '湖北', '河北', '吉林', '广西', '新疆', '江西', '广东'], axisLabel: { color: 'rgba(255,255,255,0.45)', fontSize: 9, interval: 0, rotate: 20 }, axisLine: { lineStyle: { color: 'rgba(0,180,80,0.2)' } } },
+        yAxis: [{ type: 'value', splitLine: { lineStyle: { color: 'rgba(0,180,80,0.05)' } }, axisLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 9 }, axisLine: { show: false } },
+        { type: 'value', splitLine: { show: false }, axisLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 9 }, axisLine: { show: false }, min: 0, max: 1 }],
+        series: [
+          { name: '水稻', type: 'bar', barWidth: '36%', yAxisIndex: 0, data: [2900, 800, 600, 2800, 1600, 2200, 2100, 1900, 500, 2400, 1400, 200, 1900, 1200].map(function (v) { return { value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#4caf50' }, { offset: 1, color: 'rgba(76,175,80,0.15)' }]), borderRadius: [2, 2, 0, 0] } }; }) },
+          { name: '小麦', type: 'bar', barWidth: '36%', yAxisIndex: 0, data: [300, 3800, 2400, 200, 2200, 1300, 500, 400, 1500, 100, 600, 600, 100, 50].map(function (v) { return { value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#ffd700' }, { offset: 1, color: 'rgba(255,215,0,0.12)' }]), borderRadius: [2, 2, 0, 0] } }; }) },
+          { name: '增长率', type: 'line', smooth: true, symbol: 'circle', symbolSize: 5, yAxisIndex: 1, data: [0.08, 0.06, 0.05, 0.12, 0.07, 0.09, 0.11, 0.08, 0.04, 0.15, 0.06, 0.03, 0.1, 0.07], lineStyle: { color: '#ff9800', width: 2, shadowColor: 'rgba(255,152,0,0.25)', shadowBlur: 8 }, itemStyle: { color: '#ff9800', borderWidth: 2, borderColor: '#fff' }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(255,152,0,0.2)' }, { offset: 1, color: 'rgba(255,152,0,0.01)' }]) } }
+        ]
+      });
+      window.addEventListener('resize', function () { chart.resize(); });
+    }
+
+    // ==================== 底部右：雷达+折线 ====================
+    function initRadarLineChart() {
+      var chart = echarts.init(document.getElementById('radar-line-chart'));
+      chart.setOption({
+        backgroundColor: 'transparent', tooltip: { trigger: 'item' },
+        legend: { top: 2, right: 10, textStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 9 }, data: ['粮食作物', '经济作物'] },
+        grid: { left: 45, right: 15, top: 28, bottom: 24 },
+        xAxis: { type: 'category', boundaryGap: false, data: ['1月', '2月', '3月', '4月', '5月', '6月', '7月'], axisLabel: { color: 'rgba(255,255,255,0.45)', fontSize: 9 }, axisLine: { lineStyle: { color: 'rgba(0,180,80,0.2)' } }, splitLine: { lineStyle: { color: 'rgba(0,180,80,0.05)' } }, splitArea: { show: false } },
+        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,180,80,0.05)' } }, axisLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 9 }, axisLine: { show: false } },
+        radar: { indicator: [{ name: '产量', max: 100 }, { name: '品质', max: 100 }, { name: '抗逆性', max: 100 }, { name: '市场行情', max: 100 }], shape: 'polygon', radius: '40%', center: ['28%', '52%'], splitNumber: 4, axisName: { color: 'rgba(255,255,255,0.55)', fontSize: 9 }, splitLine: { lineStyle: { color: 'rgba(0,180,80,0.15)' } }, splitArea: { areaStyle: { color: ['rgba(0,180,80,0.02)', 'rgba(0,180,80,0.05)'] } }, axisLine: { lineStyle: { color: 'rgba(0,180,80,0.2)' } } },
+        series: [
+          { type: 'radar', data: [{ value: [92, 85, 78, 80], name: '粮食作物', itemStyle: { color: '#4caf50' }, areaStyle: { color: 'rgba(76,175,80,0.2)' } }, { value: [75, 90, 65, 88], name: '经济作物', itemStyle: { color: '#ffd700' }, areaStyle: { color: 'rgba(255,215,0,0.15)' } }], symbol: 'circle', symbolSize: 4 },
+          { type: 'line', smooth: true, symbol: 'circle', symbolSize: 5, data: [800, 1200, 2400, 3800, 5200, 6800, 7200], lineStyle: { color: '#4caf50', width: 2, shadowColor: 'rgba(76,175,80,0.2)', shadowBlur: 6 }, itemStyle: { color: '#4caf50', borderWidth: 2, borderColor: '#fff' }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(76,175,80,0.18)' }, { offset: 1, color: 'rgba(76,175,80,0.01)' }]) } }
+        ]
+      });
+      window.addEventListener('resize', function () { chart.resize(); });
+    }
+
+    // ==================== 数字动画 ====================
+    function animateNum(el, target, dur) {
+      var start = 0, t0 = performance.now();
+      var isPct = typeof target === 'string' && target.indexOf('%') !== -1;
+      var nT = parseInt(target.toString().replace(/[^0-9]/g, ''));
+      function tick(t) {
+        var prog = Math.min((t - t0) / dur, 1);
+        var ease = 1 - Math.pow(1 - prog, 3);
+        var cur = Math.floor(start + (nT - start) * ease);
+        el.textContent = isPct ? cur + '%' : cur.toLocaleString();
+        if (prog < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ==================== 页面初始化 ====================
+    window.addEventListener('DOMContentLoaded', function () {
+      console.log('DOM ready, initializing crop visualization...');
+
+      initPieChart();
+      initBarChart();
+      renderRank();
+      initGaugeChart();
+      renderTable();
+      renderLiveFeed();
+      initMainLineChart();
+      initRadarLineChart();
+
+      animateNum(document.getElementById('s1'), '12800', 2200);
+      animateNum(document.getElementById('s2'), '6.8', 2200);
+      animateNum(document.getElementById('s3'), '12', 2200);
+      animateNum(document.getElementById('s4'), '53', 2200);
+      animateNum(document.getElementById('ind1'), '128', 2200);
+      animateNum(document.getElementById('ind2'), '273', 2200);
+      animateNum(document.getElementById('ind3'), '137', 2200);
+      animateNum(document.getElementById('ind4'), '24', 2200);
+
+      // 初始化3D地图
+      var loadingEl = document.getElementById('map-loading');
+
+      function init3DMap() {
+        ensureChinaMap(function (ok) {
+          if (ok) {
+            chinaGeoJSON = true;
+            try {
+              mapChart = echarts.init(document.getElementById('map-chart'));
+              mapChart.setOption(buildGeo3DOpt());
+              if (loadingEl) loadingEl.style.display = 'none';
+              console.log('3D农作物地图初始化成功！');
+            } catch (e) {
+              console.error('3D地图渲染失败:', e.message);
+              tryFallback();
+            }
+          } else {
+            tryFallback();
+          }
+        });
+      }
+
+      function tryFallback() {
+        try {
+          mapChart = echarts.init(document.getElementById('map-chart'));
+          mapChart.setOption(buildScatter3DOpt());
+          currentMapMode = 'scatter3d';
+          if (loadingEl) loadingEl.textContent = '3D地图不可用，使用散点模式';
+          setTimeout(function () { if (loadingEl) loadingEl.style.display = 'none'; }, 2000);
+        } catch (e2) {
+          console.error('3D散点模式也失败:', e2.message);
+          if (loadingEl) loadingEl.textContent = '3D功能不可用';
+        }
+      }
+
+      setTimeout(init3DMap, 1000);
+
+      window.addEventListener('resize', function () {
+        if (mapChart) mapChart.resize();
+      });
+
+      setInterval(function () {
+        document.getElementById('s1').textContent = (12800 + Math.floor(Math.random() * 20 - 10)).toLocaleString();
+      }, 4000);
+    });
+  </script>
+</body>
+
+</html>

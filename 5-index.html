@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌾 AI 智能助农问答</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", sans-serif;
+      background: #f9fff8;
+      background-image: url("/images/可爱小树_20260412115553_391_43.jpg");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .chat-box {
+      max-width: 520px;
+      margin: 60px auto;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      border: 2px solid #a6e4b1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 左上角小装饰 */
+    .chat-box::before {
+      content: "";
+      position: absolute;
+      top: -12px;
+      left: -12px;
+      width: 80px;
+      height: 80px;
+      background-image: url("这里放卡通小树装饰图链接.png");
+      background-size: contain;
+      background-repeat: no-repeat;
+      opacity: 0.6;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 24px;
+      color: #2a7d50;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    h2::before {
+      content: "";
+      width: 36px;
+      height: 36px;
+      background-image: url("这里放卡通机器人头像链接.png");
+      background-size: contain;
+      background-repeat: no-repeat;
+      display: inline-block;
+    }
+
+    input {
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      border: 2px solid #d1f7d8;
+      font-size: 16px;
+      margin-bottom: 12px;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    input:focus {
+      border-color: #77d696;
+      background: #fcfffd;
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      background: #51b368;
+      color: white;
+      border: none;
+      border-radius: 16px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #3e9b54;
+      transform: scale(1.02);
+    }
+
+    .answer {
+      margin-top: 20px;
+      padding: 20px;
+      background: #edfbf1;
+      border-radius: 16px;
+      line-height: 1.7;
+      color: #333;
+      border: 1px dashed #a6e4b1;
+      min-height: 80px;
+    }
+
+    .back {
+      text-align: center;
+      margin-top: 24px;
+    }
+
+    .back a {
+      color: #2a7d50;
+      text-decoration: none;
+      font-weight: bold;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: #e6f7ea;
+      display: inline-block;
+    }
+
+    .back a:hover {
+      background: #d1f0da;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="chat-box">
+    <h2>科润沃土科普问答</h2>
+
+    <input type="text" id="question" placeholder="🌱 有什么问题尽管问我吧～">
+    <button onclick="askAI()">发送问题</button>
+
+    <div class="answer" id="answer"></div>
+
+    <div class="back">
+      <a href="2-index.html">← 回到首页</a>
+    </div>
+  </div>
+
+  <script>
+
+    const API_KEY = "32413b6c-655f-4446-a270-44f146cc6de8";
+    const MODEL_ID = "doubao-seed-1-8-251228";
+    const API_URL = "https://ark.cn-beijing.volces.com/api/v3/chat/completions";
+
+    async function askAI() {
+      const q = document.getElementById("question").value.trim();
+      if (!q) return alert("请输入问题哦～");
+
+      document.querySelector("button").innerText = "思考中...";
+      document.getElementById("answer").innerText = "";
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + API_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: MODEL_ID,
+            messages: [{ role: "user", content: q }]
+          })
+        });
+        const data = await res.json();
+        document.getElementById("answer").innerText = data.choices[0].message.content;
+      } catch (e) {
+        document.getElementById("answer").innerText = "请求失败：" + e.message;
+      } finally {
+        document.querySelector("button").innerText = "发送问题";
+      }
+    }
+  </script>
+
+</body>
+
+</html>

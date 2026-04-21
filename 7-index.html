@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智慧水利大数据可视化平台</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
+  <!-- echarts@4的china.js自带GeoJSON数据，加载后echarts.registerMap('china')即可用 -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/china.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.25);
+      --blue: #0088ff;
+      --green: #00ff88;
+      --gold: #ffd700;
+      --red: #ff4466;
+      --bg-dark: #020a18;
+      --bg-panel: rgba(6, 20, 50, 0.85);
+      --border-glow: rgba(0, 140, 255, 0.3);
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: var(--bg-dark);
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-size: 12px;
+    }
+
+    a {
+      text-decoration: none;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 70% 50% at 50% 50%, rgba(0, 60, 120, 0.15), transparent 70%),
+        radial-gradient(circle at 10% 90%, rgba(0, 229, 255, 0.05), transparent 35%),
+        radial-gradient(circle at 90% 10%, rgba(0, 100, 255, 0.05), transparent 35%);
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: linear-gradient(rgba(0, 136, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 136, 255, 0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+    }
+
+    #particles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .dashboard {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      padding: 8px;
+      gap: 6px;
+    }
+
+    .top-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header-tabs {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .header-tab {
+      padding: 7px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.65);
+      text-decoration: none;
+      border: 1px solid rgba(0, 136, 255, 0.25);
+      border-radius: 20px;
+      background: rgba(0, 30, 70, 0.5);
+      transition: all 0.3s;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .header-tab:hover,
+    .header-tab.active {
+      color: #fff;
+      background: linear-gradient(135deg, #0066dd, #0088ff);
+      border-color: var(--cyan);
+      box-shadow: 0 0 15px var(--cyan-dim);
+    }
+
+    .header-tab.active {
+      background: linear-gradient(135deg, #0066ee, #0088ff, #00aaff);
+    }
+
+    .header-title {
+      flex: 1;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 8px;
+      background: linear-gradient(90deg, var(--cyan), #fff, var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-time {
+      padding: 7px 16px;
+      font-family: 'Orbitron', monospace;
+      font-size: 14px;
+      color: var(--cyan);
+      letter-spacing: 1px;
+      background: rgba(0, 20, 50, 0.5);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .main-body {
+      flex: 1;
+      display: flex;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .left-col {
+      width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .right-col {
+      width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .center-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 6px;
+      padding: 10px 12px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0, 136, 255, 0.6), transparent);
+    }
+
+    .panel .corner-tl,
+    .panel .corner-tr,
+    .panel .corner-bl,
+    .panel .corner-br {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-color: var(--cyan);
+      border-style: solid;
+    }
+
+    .panel .corner-tl {
+      top: -1px;
+      left: -1px;
+      border-width: 2px 0 0 2px;
+    }
+
+    .panel .corner-tr {
+      top: -1px;
+      right: -1px;
+      border-width: 2px 2px 0 0;
+    }
+
+    .panel .corner-bl {
+      bottom: -1px;
+      left: -1px;
+      border-width: 0 0 2px 2px;
+    }
+
+    .panel .corner-br {
+      bottom: -1px;
+      right: -1px;
+      border-width: 0 2px 2px 0;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      padding-left: 8px;
+      border-left: 3px solid var(--cyan);
+      color: rgba(255, 255, 255, 0.9);
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title .tag {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(0, 136, 255, 0.2);
+      color: var(--cyan);
+      letter-spacing: 0;
+    }
+
+    .chart-box {
+      width: 100%;
+    }
+
+    .top-left-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .stat-cards-panel {
+      width: 160px;
+      flex-shrink: 0;
+    }
+
+    .pie-panel {
+      flex: 1;
+    }
+
+    .stat-number-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-num-card {
+      background: rgba(0, 136, 255, 0.06);
+      border: 1px solid rgba(0, 136, 255, 0.15);
+      border-radius: 4px;
+      padding: 8px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .stat-num-card:hover {
+      background: rgba(0, 136, 255, 0.1);
+      border-color: rgba(0, 136, 255, 0.3);
+    }
+
+    .stat-num-card .num-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(180deg, var(--cyan), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-num-card .num-label {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.45);
+      margin-top: 2px;
+    }
+
+    .stat-num-card.c-green .num-val {
+      background: linear-gradient(180deg, var(--green), #00cc66);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-num-card.c-gold .num-val {
+      background: linear-gradient(180deg, var(--gold), #ffaa00);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-num-card.c-red .num-val {
+      background: linear-gradient(180deg, var(--red), #ff6688);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .indicator-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .indicator-item {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 136, 255, 0.04);
+      border-radius: 4px;
+      padding: 6px 8px;
+      border: 1px solid rgba(0, 136, 255, 0.1);
+    }
+
+    .indicator-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .indicator-info .i-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .indicator-info .i-label {
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .map-container {
+      flex: 1;
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 6px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .map-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      z-index: 5;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--green), transparent);
+    }
+
+    #map-chart {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-layer-controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .layer-toggle {
+      padding: 4px 10px;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.55);
+      background: rgba(0, 15, 40, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(8px);
+      text-align: left;
+    }
+
+    .layer-toggle:hover {
+      border-color: rgba(0, 136, 255, 0.4);
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .layer-toggle.on {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 136, 255, 0.1);
+    }
+
+    .layer-toggle .ldot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .map-bottom-controls {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .map-ctrl-btn {
+      padding: 5px 12px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.6);
+      background: rgba(0, 20, 55, 0.85);
+      border: 1px solid rgba(0, 136, 255, 0.25);
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .map-ctrl-btn:hover,
+    .map-ctrl-btn.active {
+      color: #fff;
+      background: rgba(0, 136, 255, 0.2);
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan-dim);
+    }
+
+    .map-loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: var(--cyan);
+      font-size: 14px;
+      z-index: 20;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 0.4;
+      }
+
+      50% {
+        opacity: 1;
+      }
+    }
+
+    .rank-list {
+      list-style: none;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 11px;
+      transition: all 0.3s;
+      cursor: default;
+    }
+
+    .rank-item:hover {
+      background: rgba(0, 136, 255, 0.05);
+      padding-left: 4px;
+    }
+
+    .rank-no {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      text-align: center;
+      line-height: 16px;
+      font-size: 9px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .rank-no.top3 {
+      background: linear-gradient(135deg, #ffd700, #ff8c00);
+      color: #000;
+    }
+
+    .rank-no.normal {
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .rank-name-el {
+      flex: 1;
+      color: rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rank-bar-w {
+      width: 50px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 2px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .rank-bar-in {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.8s ease;
+    }
+
+    .rank-score {
+      width: 26px;
+      text-align: right;
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .data-table th {
+      background: rgba(0, 136, 255, 0.1);
+      color: var(--cyan);
+      padding: 5px 6px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(0, 136, 255, 0.2);
+    }
+
+    .data-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .data-table tr:hover td {
+      background: rgba(0, 136, 255, 0.05);
+    }
+
+    .table-tag {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 2px;
+      font-size: 9px;
+      color: #fff;
+    }
+
+    .bottom-section {
+      height: 260px;
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .bottom-left {
+      flex: 1.2;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bottom-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-scroll-area {
+      height: 90px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .info-scroll-inner {
+      animation: scrollUp 25s linear infinite;
+    }
+
+    .info-scroll-line {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-scroll-line .is-time {
+      color: var(--cyan);
+      font-family: 'Orbitron', monospace;
+      font-size: 9px;
+      flex-shrink: 0;
+    }
+
+    @keyframes scrollUp {
+      0% {
+        transform: translateY(0);
+      }
+
+      100% {
+        transform: translateY(-50%);
+      }
+    }
+
+    @media (max-width:1500px) {
+
+      .left-col,
+      .right-col {
+        width: 320px;
+      }
+    }
+
+    @media (max-width:1200px) {
+
+      .left-col,
+      .right-col {
+        display: none;
+      }
+
+      .bottom-section {
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-layer"></div>
+  <div class="grid-bg"></div>
+  <canvas id="particles"></canvas>
+
+  <div class="dashboard">
+    <div class="top-section">
+      <div class="header-tabs">
+        <span class="header-tab">数据分析1</span>
+        <span class="header-tab active">数据分析2</span>
+        <span class="header-tab"><a href="2-index.html">返回首页</a></span>
+      </div>
+      <div class="header-title">智慧水利大数据可视化平台</div>
+      <div class="header-time" id="clock"></div>
+    </div>
+
+    <div class="main-body">
+      <!-- 左列 -->
+      <div class="left-col">
+        <div class="top-left-row">
+          <div class="panel stat-cards-panel">
+            <div class="corner-tl"></div>
+            <div class="corner-tr"></div>
+            <div class="corner-bl"></div>
+            <div class="corner-br"></div>
+            <div class="panel-title">数据总览 <span class="tag">OVERVIEW</span></div>
+            <div class="stat-number-grid">
+              <div class="stat-num-card">
+                <div class="num-val" id="s1">10290</div>
+                <div class="num-label">累计工程总数</div>
+              </div>
+              <div class="stat-num-card c-green">
+                <div class="num-val" id="s2">18.0</div>
+                <div class="num-label">年增长率%</div>
+              </div>
+              <div class="stat-num-card c-gold">
+                <div class="num-val" id="s3">4.0</div>
+                <div class="num-label">今日新增</div>
+              </div>
+              <div class="stat-num-card c-red">
+                <div class="num-val" id="s4">71.0</div>
+                <div class="num-label">待处理任务</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel pie-panel">
+            <div class="corner-tl"></div>
+            <div class="corner-tr"></div>
+            <div class="corner-bl"></div>
+            <div class="corner-br"></div>
+            <div class="panel-title">工程类型分布 <span class="tag">PIE</span></div>
+            <div class="chart-box" id="pie-chart" style="height:calc(100% - 28px);"></div>
+          </div>
+        </div>
+        <div class="panel indicator-row">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="indicator-item">
+            <div class="indicator-icon" style="background:rgba(0,200,255,0.15);color:#00c8ff;">💧</div>
+            <div class="indicator-info">
+              <div class="i-val" id="ind1">164.0</div>
+              <div class="i-label">水库蓄水(亿m³)</div>
+            </div>
+          </div>
+          <div class="indicator-item">
+            <div class="indicator-icon" style="background:rgba(0,255,136,0.15);color:#00ff88;">🌾</div>
+            <div class="indicator-info">
+              <div class="i-val" id="ind2">160.0</div>
+              <div class="i-label">灌溉面积(万亩)</div>
+            </div>
+          </div>
+          <div class="indicator-item">
+            <div class="indicator-icon" style="background:rgba(255,200,0,0.15);color:#ffc800;">⚡</div>
+            <div class="indicator-info">
+              <div class="i-val" id="ind3">6.0</div>
+              <div class="i-label">发电量(亿kWh)</div>
+            </div>
+          </div>
+          <div class="indicator-item">
+            <div class="indicator-icon" style="background:rgba(255,68,100,0.15);color:#ff4466;">🛡️</div>
+            <div class="indicator-info">
+              <div class="i-val" id="ind4">39.0</div>
+              <div class="i-label">防洪达标率%</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="flex:1;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">区域工程数量 <span class="tag">BAR</span></div>
+          <div class="chart-box" id="bar-chart" style="height:calc(100% - 28px);"></div>
+        </div>
+      </div>
+
+      <!-- 中间：3D中国水利地图 -->
+      <div class="center-col">
+        <div class="map-container">
+          <div id="map-chart"></div>
+          <div class="map-loading" id="map-loading">正在加载中国地图数据...</div>
+          <div class="map-layer-controls">
+            <button class="layer-toggle on" onclick="toggleLayer(this,'all')"><span class="ldot"
+                style="background:#fff;"></span>全部图层</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'reservoir')"><span class="ldot"
+                style="background:#00d4ff;"></span>水库蓄水</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'irrigation')"><span class="ldot"
+                style="background:#00ff88;"></span>灌溉工程</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'power')"><span class="ldot"
+                style="background:#ffd700;"></span>水电能源</button>
+            <button class="layer-toggle on" onclick="toggleLayer(this,'flood')"><span class="ldot"
+                style="background:#ff4466;"></span>防洪减灾</button>
+          </div>
+          <div class="map-bottom-controls">
+            <button class="map-ctrl-btn active" onclick="switchMapView('geo3d',this)">🗺️ 3D中国地图</button>
+            <button class="map-ctrl-btn" onclick="switchMapView('scatter3d',this)">📍 3D散点</button>
+            <button class="map-ctrl-btn active" onclick="toggleAutoRotate(this)">🔄 自动旋转</button>
+            <button class="map-ctrl-btn on" onclick="toggleFlyLine(this)">✈️ 飞线动画</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右列 -->
+      <div class="right-col">
+        <div class="panel" style="flex:1;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">重点工程排名 <span class="tag">TOP 10</span></div>
+          <ul class="rank-list" id="rank-list"></ul>
+        </div>
+        <div class="panel" style="flex:1;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">综合评估指数 <span class="tag">GAUGE</span></div>
+          <div class="chart-box" id="gauge-chart" style="height:calc(100% - 28px);"></div>
+        </div>
+        <div class="panel" style="flex:1;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">设备运行状态 <span class="tag">TABLE</span></div>
+          <table class="data-table" id="data-table">
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>名称</th>
+                <th>分类</th>
+                <th>健康率</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="panel" style="flex:0.8;">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-title">实时动态信息流 <span class="tag">LIVE</span></div>
+          <div class="info-scroll-area">
+            <div class="info-scroll-inner" id="live-feed"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-section">
+      <div class="bottom-left panel">
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+        <div class="panel-title">水利工程投资趋势 <span class="tag">LINE+BAR</span></div>
+        <div class="chart-box" id="main-line-chart" style="height:calc(100% - 28px);"></div>
+      </div>
+      <div class="bottom-right panel">
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+        <div class="panel-title">多维度分析 <span class="tag">RADAR+LINE</span></div>
+        <div class="chart-box" id="radar-line-chart" style="height:calc(100% - 28px);"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 粒子背景 ====================
+    (function () {
+      var c = document.getElementById('particles'), ctx = c.getContext('2d');
+      var w, h, particles = [];
+      function resize() { w = c.width = innerWidth; h = c.height = innerHeight; }
+      resize(); window.addEventListener('resize', resize);
+      for (var i = 0; i < 60; i++) particles.push({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25, r: Math.random() * 1.5 + 0.5, a: Math.random() * 0.35 + 0.08 });
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i]; p.x += p.vx; p.y += p.vy;
+          if (p.x < 0) p.x = w; if (p.x > w) p.x = 0; if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,180,255,' + p.a + ')'; ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // ==================== 时钟 ====================
+    function updateClock() {
+      var now = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
+      var days = ['日', '一', '二', '三', '四', '五', '六'];
+      document.getElementById('clock').textContent = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + days[now.getDay()] + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    }
+    updateClock(); setInterval(updateClock, 1000);
+
+    // ==================== 水利数据 ====================
+    var waterData = [
+      { name: '三峡水利枢纽', coords: [111.0, 30.8], value: 98, type: 'reservoir' },
+      { name: '南水北调中线', coords: [114.5, 32.6], value: 95, type: 'irrigation' },
+      { name: '黄河小浪底', coords: [112.5, 35.0], value: 92, type: 'flood' },
+      { name: '都江堰灌区', coords: [103.6, 31.0], value: 90, type: 'irrigation' },
+      { name: '葛洲坝电站', coords: [111.3, 30.7], value: 87, type: 'power' },
+      { name: '丹江口水库', coords: [111.5, 32.6], value: 91, type: 'reservoir' },
+      { name: '红旗渠', coords: [113.8, 36.1], value: 84, type: 'irrigation' },
+      { name: '太湖流域防洪', coords: [120.2, 31.2], value: 82, type: 'flood' },
+      { name: '珠江三角洲', coords: [113.3, 23.1], value: 86, type: 'flood' },
+      { name: '新疆坎儿井', coords: [89.2, 42.9], value: 78, type: 'irrigation' },
+      { name: '龙滩水电站', coords: [107.0, 25.0], value: 89, type: 'power' },
+      { name: '宁夏引黄灌区', coords: [106.3, 38.5], value: 83, type: 'irrigation' },
+      { name: '黑龙江灌区', coords: [126.6, 45.8], value: 76, type: 'irrigation' },
+      { name: '内蒙古节水', coords: [111.7, 40.8], value: 74, type: 'irrigation' },
+      { name: '河北地下水修复', coords: [114.5, 38.0], value: 80, type: 'flood' },
+      { name: '白鹤滩水电站', coords: [102.9, 26.9], value: 96, type: 'power' },
+      { name: '乌东德水电站', coords: [102.6, 26.6], value: 93, type: 'power' },
+      { name: '溪洛渡水电站', coords: [103.6, 28.3], value: 91, type: 'power' },
+      { name: '向家坝水电站', coords: [104.4, 28.7], value: 88, type: 'power' },
+      { name: '密云水库', coords: [116.9, 40.5], value: 79, type: 'reservoir' },
+      { name: '新安江水库', coords: [118.9, 29.5], value: 81, type: 'reservoir' },
+      { name: '刘家峡水电站', coords: [103.3, 35.9], value: 85, type: 'power' },
+      { name: '青铜峡灌区', coords: [106.1, 38.0], value: 77, type: 'irrigation' },
+      { name: '洞庭湖防洪', coords: [112.9, 29.4], value: 83, type: 'flood' },
+      { name: '鄱阳湖水利', coords: [116.2, 29.1], value: 84, type: 'flood' }
+    ];
+
+    var typeConfig = {
+      reservoir: { color: '#00d4ff', name: '水库蓄水' },
+      irrigation: { color: '#00ff88', name: '灌溉工程' },
+      power: { color: '#ffd700', name: '水电能源' },
+      flood: { color: '#ff4466', name: '防洪减灾' }
+    };
+
+    var activeLayers = new Set(['reservoir', 'irrigation', 'power', 'flood']);
+    var showFlyLines = true;
+    var currentMapMode = 'geo3d';
+    var mapChart = null;
+    var chinaGeoJSON = null;
+
+    function getFiltered() { return waterData.filter(function (p) { return activeLayers.has(p.type); }); }
+
+    // ==================== 飞线数据 ====================
+    function genFlyLines(projs) {
+      var lines = [], major = projs.filter(function (p) { return p.value >= 82; });
+      for (var i = 0; i < major.length; i++) {
+        for (var j = i + 1; j < Math.min(major.length, i + 3); j++) {
+          lines.push({ coords: [major[i].coords, major[j].coords] });
+        }
+      }
+      return lines;
+    }
+
+    // ==================== 检查中国地图是否已注册 ====================
+    function isChinaMapReady() {
+      try { return !!echarts.getMap('china'); } catch (e) { return false; }
+    }
+
+    // 通过fetch加载GeoJSON备用方案
+    function fetchChinaGeoJSON(callback) {
+      var urls = [
+        'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json',
+        'https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/json/china.json'
+      ];
+      function tryUrl(idx) {
+        if (idx >= urls.length) { callback(null); return; }
+        fetch(urls[idx]).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function (json) {
+          console.log('GeoJSON加载成功: ' + urls[idx]);
+          callback(json);
+        }).catch(function () {
+          tryUrl(idx + 1);
+        });
+      }
+      tryUrl(0);
+    }
+
+    // 确保中国地图数据可用
+    function ensureChinaMap(callback) {
+      if (isChinaMapReady()) {
+        callback(true);
+        return;
+      }
+      // china.js可能还没加载或不可用，通过fetch加载GeoJSON
+      fetchChinaGeoJSON(function (geoJson) {
+        if (geoJson) {
+          echarts.registerMap('china', geoJson);
+          chinaGeoJSON = true;
+          callback(true);
+        } else {
+          callback(false);
+        }
+      });
+    }
+
+    // ==================== 3D中国地图(geo3D) ====================
+    function buildGeo3DOpt() {
+      var filtered = getFiltered();
+      var scatterData = [];
+      var barData = [];
+      for (var i = 0; i < filtered.length; i++) {
+        var item = filtered[i];
+        var color = typeConfig[item.type] ? typeConfig[item.type].color : '#00d4ff';
+        // scatter3D on geo3D
+        scatterData.push({
+          name: item.name,
+          value: [item.coords[0], item.coords[1], item.value],
+          itemStyle: { color: color }
+        });
+        // bar3D on geo3D
+        barData.push({
+          name: item.name,
+          value: [item.coords[0], item.coords[1], item.value * 80],
+          itemStyle: { color: color, opacity: 0.75 }
+        });
+      }
+
+      var seriesList = [
+        {
+          type: 'scatter3D',
+          coordinateSystem: 'geo3D',
+          symbolSize: function (val) { return Math.max(12, val[2] / 4); },
+          itemStyle: {
+            opacity: 0.95,
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.5)'
+          },
+          label: {
+            show: true,
+            formatter: '{b}',
+            position: 'top',
+            distance: 3,
+            textStyle: {
+              color: '#fff',
+              fontSize: 10,
+              backgroundColor: 'rgba(0,0,0,0.65)',
+              padding: [2, 5],
+              borderRadius: 2
+            }
+          },
+          emphasis: {
+            label: { show: true, fontSize: 12, textStyle: { color: '#fff', backgroundColor: 'rgba(0,136,255,0.6)' } },
+            itemStyle: { color: '#ffffff' }
+          },
+          data: scatterData
+        },
+        {
+          type: 'bar3D',
+          coordinateSystem: 'geo3D',
+          barSize: 0.6,
+          shading: 'lambert',
+          bevelSize: 0.3,
+          label: { show: false },
+          emphasis: {
+            label: { show: true, textStyle: { fontSize: 12, color: '#fff' } }
+          },
+          data: barData
+        }
+      ];
+
+      // 飞线
+      if (showFlyLines) {
+        seriesList.push({
+          type: 'lines3D',
+          coordinateSystem: 'geo3D',
+          effect: {
+            show: true,
+            period: 3,
+            trailWidth: 4,
+            trailLength: 0.15,
+            trailColor: '#00e5ff',
+            trailOpacity: 0.6
+          },
+          lineStyle: {
+            width: 1.5,
+            color: 'rgba(0,200,255,0.3)',
+            opacity: 0.5
+          },
+          blendMode: 'lighter',
+          data: genFlyLines(filtered)
+        });
+      }
+
+      return {
+        backgroundColor: 'transparent',
+        geo3D: {
+          map: 'china',
+          roam: true,
+          boxDepth: 100,
+          regionHeight: 4,
+          viewControl: {
+            autoRotate: true,
+            autoRotateSpeed: 3,
+            distance: 120,
+            alpha: 45,
+            beta: 5,
+            minDistance: 60,
+            maxDistance: 260,
+            damping: 0.85
+          },
+          shading: 'realistic',
+          realisticMaterial: {
+            roughness: 0.5,
+            metalness: 0.0
+          },
+          postEffect: {
+            enable: true,
+            bloom: { enable: true, intensity: 0.08 },
+            SSAO: { enable: true, radius: 3, intensity: 1.2 }
+          },
+          light: {
+            main: { intensity: 2.0, shadow: true, shadowQuality: 'high', alpha: 30, beta: 40 },
+            ambient: { intensity: 0.4 },
+            ambientCubemap: { exposure: 1, diffuseIntensity: 0.5 }
+          },
+          environment: 'none',
+          groundPlane: { show: false },
+          itemStyle: {
+            color: '#0a3a6b',
+            borderColor: 'rgba(0,180,255,0.45)',
+            borderWidth: 1.2,
+            opacity: 0.9
+          },
+          emphasis: {
+            itemStyle: { color: '#1060a0' },
+            label: { show: true, textStyle: { color: '#fff', fontSize: 12 } }
+          },
+          label: {
+            show: true,
+            textStyle: {
+              color: 'rgba(255,255,255,0.55)',
+              fontSize: 9,
+              backgroundColor: 'transparent'
+            }
+          },
+          regions: generateRegionColors()
+        },
+        series: seriesList
+      };
+    }
+
+    // 为不同省份生成渐变色
+    function generateRegionColors() {
+      var provinces = [
+        '北京', '天津', '上海', '重庆', '河北', '河南', '云南', '辽宁', '黑龙江', '湖南',
+        '安徽', '山东', '新疆', '江苏', '浙江', '江西', '湖北', '广西', '甘肃', '山西',
+        '内蒙古', '陕西', '吉林', '福建', '贵州', '广东', '青海', '西藏', '四川', '宁夏',
+        '海南', '台湾', '香港', '澳门', '南海诸岛'
+      ];
+      var colors = ['#0a3a6b', '#0c3d70', '#083565', '#0b3c6e', '#0e4075', '#0a3868', '#0d3f72', '#09376a', '#0f4278', '#083463',
+        '#0b3b6d', '#0c3e71', '#0a3969', '#0d4074', '#073060', '#0e4176', '#09366c', '#0b3d6f', '#0f4379', '#083362',
+        '#0a3c6e', '#0c3f72', '#083464', '#0d4075', '#09386b', '#0e4277', '#073161', '#0b3e70', '#0a3b6d', '#0c3e71',
+        '#083566', '#0d4176', '#09376a', '#0a3a6b', '#0b3d6f'];
+      var regions = [];
+      for (var i = 0; i < provinces.length; i++) {
+        regions.push({
+          name: provinces[i],
+          itemStyle: { color: colors[i % colors.length], opacity: 0.9 }
+        });
+      }
+      return regions;
+    }
+
+    // ==================== 3D散点分布 ====================
+    function buildScatter3DOpt() {
+      var filtered = getFiltered();
+      var barData = [], scatterData = [];
+      for (var i = 0; i < filtered.length; i++) {
+        var item = filtered[i];
+        var color = typeConfig[item.type] ? typeConfig[item.type].color : '#00d4ff';
+        barData.push({ value: [item.coords[0], item.coords[1], item.value], name: item.name, itemStyle: { color: color, opacity: 0.85 } });
+        scatterData.push({ value: [item.coords[0], item.coords[1], item.value], name: item.name, itemStyle: { color: '#fff', opacity: 0.9 } });
+      }
+      return {
+        backgroundColor: 'transparent',
+        tooltip: { formatter: function (p) { return p.name + '<br/>指数:' + p.value[2]; } },
+        visualMap: { show: false, min: 60, max: 100, inRange: { color: ['#00d4ff', '#00ff88', '#ffd700', '#ff4466'] } },
+        xAxis3D: { type: 'value', name: '经度', min: 75, max: 135, nameTextStyle: { color: 'rgba(255,255,255,0.5)' }, axisLabel: { color: 'rgba(255,255,255,0.4)' } },
+        yAxis3D: { type: 'value', name: '纬度', min: 18, max: 55, nameTextStyle: { color: 'rgba(255,255,255,0.5)' }, axisLabel: { color: 'rgba(255,255,255,0.4)' } },
+        zAxis3D: { type: 'value', name: '指数', min: 0, max: 110, nameTextStyle: { color: 'rgba(255,255,255,0.5)' }, axisLabel: { color: 'rgba(255,255,255,0.4)' } },
+        grid3D: {
+          boxWidth: 180, boxHeight: 60, boxDepth: 130,
+          viewControl: { autoRotate: true, autoRotateSpeed: 4, distance: 280, alpha: 30, beta: 40 },
+          light: { main: { intensity: 1.5, shadow: true }, ambient: { intensity: 0.4 } },
+          postEffect: { enable: true, bloom: { enable: true, intensity: 0.12 } },
+          environment: 'transparent',
+          axisLine: { lineStyle: { color: 'rgba(0,136,255,0.2)' } },
+          splitLine: { lineStyle: { color: 'rgba(0,136,255,0.05)' } }
+        },
+        series: [{
+          type: 'bar3D', shading: 'realistic', realisticMaterial: { roughness: 0.4, metalness: 0.2 },
+          barSize: 2, data: barData, label: { show: false },
+          emphasis: { label: { show: true, textStyle: { fontSize: 12, color: '#fff' } } }
+        }, {
+          type: 'scatter3D', symbolSize: function (val) { return Math.max(6, val[2] / 5); },
+          data: scatterData,
+          label: { show: true, formatter: '{b}', textStyle: { color: '#fff', fontSize: 8, backgroundColor: 'rgba(0,0,0,0.5)', padding: [1, 3] } },
+          zlevel: 1
+        }]
+      };
+    }
+
+    // ==================== 地图视图切换 ====================
+    function switchMapView(mode, btn) {
+      currentMapMode = mode;
+      var btns = document.querySelectorAll('.map-ctrl-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var txt = btns[i].textContent;
+        if (txt.indexOf('旋转') === -1 && txt.indexOf('飞线') === -1) btns[i].classList.remove('active');
+      }
+      if (btn) btn.classList.add('active');
+
+      if (mode === 'geo3d' && isChinaMapReady()) {
+        mapChart.setOption(buildGeo3DOpt(), true);
+      } else if (mode === 'scatter3d') {
+        mapChart.setOption(buildScatter3DOpt(), true);
+      }
+    }
+
+    function toggleAutoRotate(btn) {
+      btn.classList.toggle('active');
+      if (!mapChart) return;
+      var opt = mapChart.getOption();
+      var vc = null;
+      if (opt.geo3D && opt.geo3D[0]) vc = opt.geo3D[0].viewControl;
+      else if (opt.grid3D && opt.grid3D[0]) vc = opt.grid3D[0].viewControl;
+      if (vc) {
+        vc.autoRotate = btn.classList.contains('active');
+        if (vc.autoRotate) vc.autoRotateSpeed = 3;
+        mapChart.setOption(opt);
+      }
+    }
+
+    function toggleFlyLine(btn) {
+      btn.classList.toggle('active');
+      showFlyLines = btn.classList.contains('active');
+      refreshMap();
+    }
+
+    function toggleLayer(btn, type) {
+      if (type === 'all') {
+        var on = btn.classList.contains('active');
+        var toggles = document.querySelectorAll('.layer-toggle');
+        for (var i = 0; i < toggles.length; i++) {
+          if (on) toggles[i].classList.remove('active');
+          else toggles[i].classList.add('active');
+        }
+        if (on) activeLayers.clear();
+        else activeLayers = new Set(['reservoir', 'irrigation', 'power', 'flood']);
+      } else {
+        btn.classList.toggle('active');
+        if (btn.classList.contains('active')) activeLayers.add(type);
+        else activeLayers.delete(type);
+      }
+      refreshMap();
+    }
+
+    function refreshMap() {
+      if (!mapChart) return;
+      if (currentMapMode === 'geo3d' && isChinaMapReady()) mapChart.setOption(buildGeo3DOpt(), true);
+      else if (currentMapMode === 'scatter3d') mapChart.setOption(buildScatter3DOpt(), true);
+    }
+
+    // ==================== 饼图 ====================
+    function initPieChart() {
+      var pieChart = echarts.init(document.getElementById('pie-chart'));
+      var pieData = [];
+      var keys = Object.keys(typeConfig);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i], v = typeConfig[k];
+        var cnt = waterData.filter(function (d) { return d.type === k; }).length;
+        pieData.push({ name: v.name, value: cnt, itemStyle: { color: v.color } });
+      }
+      pieChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+        legend: { orient: 'vertical', right: 5, top: 'center', textStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 10 }, itemWidth: 10, itemHeight: 8, itemGap: 8 },
+        series: [{
+          type: 'pie', radius: ['38%', '68%'], center: ['38%', '50%'],
+          avoidLabelOverlap: true,
+          itemStyle: { borderRadius: 4, borderColor: '#020a18', borderWidth: 2 },
+          label: { show: true, color: 'rgba(255,255,255,0.7)', fontSize: 9, formatter: '{b}\n{d}%', padding: [2, 4] },
+          labelLine: { lineStyle: { color: 'rgba(255,255,255,0.15)' } },
+          emphasis: { label: { fontSize: 11, fontWeight: 'bold' }, itemStyle: { shadowBlur: 18, shadowColor: 'rgba(0,180,255,0.25)' } },
+          data: pieData
+        }]
+      });
+      window.addEventListener('resize', function () { pieChart.resize(); });
+    }
+
+    // ==================== 柱状图 ====================
+    function initBarChart() {
+      var barChart = echarts.init(document.getElementById('bar-chart'));
+      var regions = [
+        { name: '东北', count: 45, color: '#00d4ff' }, { name: '华北', count: 78, color: '#00e5ff' },
+        { name: '华东', count: 92, color: '#00ff88' }, { name: '华中', count: 85, color: '#00ff99' },
+        { name: '华南', count: 63, color: '#ffd700' }, { name: '西南', count: 56, color: '#ffaa00' },
+        { name: '西北', count: 41, color: '#ff4466' }
+      ];
+      var barData = [];
+      for (var i = 0; i < regions.length; i++) {
+        barData.push({
+          value: regions[i].count,
+          itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: regions[i].color }, { offset: 1, color: 'rgba(0,0,0,0.15)' }]),
+            borderRadius: [3, 3, 0, 0]
+          }
+        });
+      }
+      barChart.setOption({
+        backgroundColor: 'transparent', tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: 42, right: 12, top: 8, bottom: 22 },
+        xAxis: { type: 'category', data: regions.map(function (r) { return r.name; }), axisLabel: { color: 'rgba(255,255,255,0.5)', fontSize: 9 }, axisLine: { lineStyle: { color: 'rgba(0,136,255,0.2)' } } },
+        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,136,255,0.05)' } }, axisLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 9 }, axisLine: { show: false } },
+        series: [{ type: 'bar', barWidth: '48%', data: barData, emphasis: { itemStyle: { shadowBlur: 12, shadowColor: 'rgba(0,180,255,0.3)' } } }]
+      });
+      window.addEventListener('resize', function () { barChart.resize(); });
+    }
+
+    // ==================== 排名 ====================
+    function renderRank() {
+      var sorted = waterData.slice().sort(function (a, b) { return b.value - a.value; });
+      var html = '';
+      for (var i = 0; i < Math.min(10, sorted.length); i++) {
+        var p = sorted[i];
+        var cls = i < 3 ? 'top3' : 'normal';
+        var color = typeConfig[p.type] ? typeConfig[p.type].color : '#00d4ff';
+        html += '<li class="rank-item"><span class="rank-no ' + cls + '">' + (i + 1) + '</span><span class="rank-name-el">' + p.name + '</span><div class="rank-bar-w"><div class="rank-bar-in" style="width:' + p.value + '%;background:' + color + '"></div></div><span class="rank-score">' + p.value + '</span></li>';
+      }
+      document.getElementById('rank-list').innerHTML = html;
+    }
+
+    // ==================== 仪表盘 ====================
+    function initGaugeChart() {
+      var gaugeChart = echarts.init(document.getElementById('gauge-chart'));
+      gaugeChart.setOption({
+        backgroundColor: 'transparent',
+        series: [{
+          type: 'gauge', startAngle: 210, endAngle: -30, min: 0, max: 100, radius: '92%', center: ['50%', '58%'],
+          progress: { show: true, width: 11, roundCap: true, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#00d4ff' }, { offset: 1, color: '#00ff88' }]) } },
+          pointer: { length: '54%', width: 3.5, itemStyle: { color: '#00e5ff' } },
+          axisLine: { lineStyle: { width: 11, color: [[1, 'rgba(0,180,255,0.12)']] } },
+          axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false },
+          title: { show: true, offsetCenter: [0, '28%'], fontSize: 11, color: 'rgba(255,255,255,0.45)' },
+          detail: { valueAnimation: true, fontSize: 26, fontWeight: 700, fontFamily: 'Orbitron', offsetCenter: [0, '0%'], formatter: '{value}', color: '#00e5ff' },
+          data: [{ value: 86, name: '综合指数' }]
+        }]
+      });
+      setInterval(function () { var v = 82 + Math.floor(Math.random() * 12); gaugeChart.setOption({ series: [{ data: [{ value: v, name: '综合指数' }] }] }); }, 5000);
+      window.addEventListener('resize', function () { gaugeChart.resize(); });
+    }
+
+    // ==================== 表格 ====================
+    function renderTable() {
+      var rows = [
+        { id: 9, name: 'dev-2', cat: '水库', rate: '13%' }, { id: 10, name: 'dev-9', cat: '灌溉', rate: '16%' },
+        { id: 1, name: 'dev-1', cat: '发电', rate: '73%' }, { id: 2, name: 'dev-2', cat: '防洪', rate: '34%' },
+        { id: 3, name: 'dev-3', cat: '灌溉', rate: '109%' }, { id: 4, name: 'dev-4', cat: '水库', rate: '94%' },
+        { id: 5, name: 'dev-5', cat: '发电', rate: '125%' }
+      ];
+      var catColors = { 水库: '#00d4ff', 灌溉: '#00ff88', 发电: '#ffd700', 防洪: '#ff4466' };
+      var html = '';
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var c = catColors[r.cat] || '#888';
+        html += '<tr><td>' + r.id + '</td><td>' + r.name + '</td><td><span class="table-tag" style="background:' + c + '20;color:' + c + '">' + r.cat + '</span></td><td style="color:var(--cyan);font-family:Orbitron;">' + r.rate + '</td></tr>';
+      }
+      document.querySelector('#data-table tbody').innerHTML = html;
+    }
+
+    // ==================== 实时动态 ====================
+    function renderLiveFeed() {
+      var msgs = [
+        { t: '14:32', txt: '三峡水库水位保持正常，蓄水量达标' },
+        { t: '14:28', txt: '南水北调中线累计调水突破600亿立方米' },
+        { t: '14:25', txt: '都江堰灌区春灌用水有序进行中' },
+        { t: '14:20', txt: '黄河小浪底水库调度运行正常' },
+        { t: '14:15', txt: '太湖流域水位在警戒线以下安全运行' },
+        { t: '14:10', txt: '新疆坎儿井保护工程进展顺利' },
+        { t: '14:05', txt: '丹江口水库向北方供水稳定持续' },
+        { t: '14:00', txt: '珠江三角洲海堤加固工程完成验收' },
+        { t: '13:55', txt: '宁夏引黄灌区节水改造有序推进中' },
+        { t: '13:50', txt: '长江中下游防洪体系持续完善升级' },
+        { t: '13:45', txt: '内蒙古草原节水灌溉示范项目启动' },
+        { t: '13:40', txt: '河北地下水超采治理取得显著成效' }
+      ];
+      var html = '';
+      for (var i = 0; i < msgs.length; i++) {
+        html += '<div class="info-scroll-line"><span class="is-time">' + msgs[i].t + '</span>' + msgs[i].txt + '</div>';
+      }
+      document.getElementById('live-feed').innerHTML = html + html;
+    }
+
+    // ==================== 底部左：折线+柱状 ====================
+    function initMainLineChart() {
+      var chart = echarts.init(document.getElementById('main-line-chart'));
+      chart.setOption({
+        backgroundColor: 'transparent', tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+        legend: { top: 2, right: 10, textStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 9 }, itemWidth: 14, itemHeight: 8, data: ['实际值', '已处理', '计划目标'] },
+        grid: { left: 45, right: 15, top: 28, bottom: 24 },
+        xAxis: { type: 'category', data: ['杭州', '宁波', '温州', '嘉兴', '湖州', '绍兴', '金华', '衢州', '舟山', '台州', '丽水', '义乌', '余姚', '瑞安'], axisLabel: { color: 'rgba(255,255,255,0.45)', fontSize: 9, interval: 0, rotate: 20 }, axisLine: { lineStyle: { color: 'rgba(0,136,255,0.2)' } } },
+        yAxis: [{ type: 'value', splitLine: { lineStyle: { color: 'rgba(0,136,255,0.05)' } }, axisLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 9 }, axisLine: { show: false } },
+        { type: 'value', splitLine: { show: false }, axisLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 9 }, axisLine: { show: false }, min: 0, max: 1 }],
+        series: [
+          { name: '实际值', type: 'bar', barWidth: '36%', yAxisIndex: 0, data: [1200, 2400, 3600, 4800, 4200, 5800, 6200, 5000, 3800, 6800, 7200, 5500, 4800, 6200].map(function (v) { return { value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#6644ee' }, { offset: 1, color: 'rgba(102,68,238,0.15)' }]), borderRadius: [2, 2, 0, 0] } }; }) },
+          { name: '已处理', type: 'bar', barWidth: '36%', yAxisIndex: 0, data: [800, 1900, 2800, 4000, 3500, 4900, 5300, 4200, 3100, 5700, 6100, 4600, 4000, 5200].map(function (v) { return { value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#44aaff' }, { offset: 1, color: 'rgba(68,170,255,0.12)' }]), borderRadius: [2, 2, 0, 0] } }; }) },
+          { name: '计划目标', type: 'line', smooth: true, symbol: 'circle', symbolSize: 5, yAxisIndex: 1, data: [0.15, 0.22, 0.28, 0.35, 0.33, 0.42, 0.48, 0.38, 0.3, 0.52, 0.58, 0.43, 0.37, 0.51], lineStyle: { color: '#ff44aa', width: 2, shadowColor: 'rgba(255,68,170,0.25)', shadowBlur: 8 }, itemStyle: { color: '#ff44aa', borderWidth: 2, borderColor: '#fff' }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(255,68,170,0.2)' }, { offset: 1, color: 'rgba(255,68,170,0.01)' }]) } }
+        ]
+      });
+      window.addEventListener('resize', function () { chart.resize(); });
+    }
+
+    // ==================== 底部右：雷达+折线 ====================
+    function initRadarLineChart() {
+      var chart = echarts.init(document.getElementById('radar-line-chart'));
+      chart.setOption({
+        backgroundColor: 'transparent', tooltip: { trigger: 'item' },
+        legend: { top: 2, right: 10, textStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 9 }, data: ['产品端', '移动端'] },
+        grid: { left: 45, right: 15, top: 28, bottom: 24 },
+        xAxis: { type: 'category', boundaryGap: false, data: ['4/8', '4/9', '4/10', '4/11', '4/12', '4/13', '4/14'], axisLabel: { color: 'rgba(255,255,255,0.45)', fontSize: 9 }, axisLine: { lineStyle: { color: 'rgba(0,136,255,0.2)' } }, splitLine: { lineStyle: { color: 'rgba(0,136,255,0.05)' } }, splitArea: { show: false } },
+        yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(0,136,255,0.05)' } }, axisLabel: { color: 'rgba(255,255,255,0.4)', fontSize: 9 }, axisLine: { show: false } },
+        radar: { indicator: [{ name: '服务能力', max: 100 }, { name: '响应速度', max: 100 }, { name: '稳定性', max: 100 }, { name: '安全性', max: 100 }], shape: 'polygon', radius: '40%', center: ['28%', '52%'], splitNumber: 4, axisName: { color: 'rgba(255,255,255,0.55)', fontSize: 9 }, splitLine: { lineStyle: { color: 'rgba(0,136,255,0.15)' } }, splitArea: { areaStyle: { color: ['rgba(0,136,255,0.02)', 'rgba(0,136,255,0.05)'] } }, axisLine: { lineStyle: { color: 'rgba(0,136,255,0.2)' } } },
+        series: [
+          { type: 'radar', data: [{ value: [85, 72, 90, 78], name: '产品端', itemStyle: { color: '#ffd700' }, areaStyle: { color: 'rgba(255,215,0,0.2)' } }, { value: [70, 85, 65, 80], name: '移动端', itemStyle: { color: '#00ff88' }, areaStyle: { color: 'rgba(0,255,136,0.15)' } }], symbol: 'circle', symbolSize: 4 },
+          { type: 'line', smooth: true, symbol: 'circle', symbolSize: 5, data: [1000, 2500, 1800, 4200, 6800, 12000, 8500], lineStyle: { color: '#00e5ff', width: 2, shadowColor: 'rgba(0,229,255,0.2)', shadowBlur: 6 }, itemStyle: { color: '#00e5ff', borderWidth: 2, borderColor: '#fff' }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(0,229,255,0.18)' }, { offset: 1, color: 'rgba(0,229,255,0.01)' }]) } }
+        ]
+      });
+      window.addEventListener('resize', function () { chart.resize(); });
+    }
+
+    // ==================== 数字动画 ====================
+    function animateNum(el, target, dur) {
+      var start = 0, t0 = performance.now();
+      var isPct = typeof target === 'string' && target.indexOf('%') !== -1;
+      var nT = parseInt(target.toString().replace(/[^0-9]/g, ''));
+      function tick(t) {
+        var prog = Math.min((t - t0) / dur, 1);
+        var ease = 1 - Math.pow(1 - prog, 3);
+        var cur = Math.floor(start + (nT - start) * ease);
+        el.textContent = isPct ? cur + '%' : cur.toLocaleString();
+        if (prog < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ==================== 页面初始化 ====================
+    window.addEventListener('DOMContentLoaded', function () {
+      console.log('DOM ready, initializing...');
+
+      // 初始化普通图表
+      initPieChart();
+      initBarChart();
+      renderRank();
+      initGaugeChart();
+      renderTable();
+      renderLiveFeed();
+      initMainLineChart();
+      initRadarLineChart();
+
+      // 数字动画
+      animateNum(document.getElementById('s1'), '10290', 2200);
+      animateNum(document.getElementById('s2'), '18', 2200);
+      animateNum(document.getElementById('s3'), '4', 2200);
+      animateNum(document.getElementById('s4'), '71', 2200);
+      animateNum(document.getElementById('ind1'), '164', 2200);
+      animateNum(document.getElementById('ind2'), '160', 2200);
+      animateNum(document.getElementById('ind3'), '6', 2200);
+      animateNum(document.getElementById('ind4'), '39', 2200);
+
+      // 初始化3D中国水利地图
+      var loadingEl = document.getElementById('map-loading');
+
+      function init3DMap() {
+        ensureChinaMap(function (ok) {
+          if (ok) {
+            chinaGeoJSON = true;
+            try {
+              mapChart = echarts.init(document.getElementById('map-chart'));
+              mapChart.setOption(buildGeo3DOpt());
+              if (loadingEl) loadingEl.style.display = 'none';
+              console.log('3D中国水利地图初始化成功！');
+            } catch (e) {
+              console.error('3D地图渲染失败:', e.message);
+              tryFallback();
+            }
+          } else {
+            tryFallback();
+          }
+        });
+      }
+
+      function tryFallback() {
+        try {
+          mapChart = echarts.init(document.getElementById('map-chart'));
+          mapChart.setOption(buildScatter3DOpt());
+          currentMapMode = 'scatter3d';
+          if (loadingEl) loadingEl.textContent = '3D地图不可用，使用散点模式';
+          setTimeout(function () { if (loadingEl) loadingEl.style.display = 'none'; }, 2000);
+        } catch (e2) {
+          console.error('3D散点模式也失败:', e2.message);
+          if (loadingEl) loadingEl.textContent = '3D功能不可用';
+        }
+      }
+
+      // 延迟启动，等待所有脚本加载
+      setTimeout(init3DMap, 1000);
+
+      // resize处理
+      window.addEventListener('resize', function () {
+        if (mapChart) mapChart.resize();
+      });
+
+      // 核心指标微动
+      setInterval(function () {
+        document.getElementById('s1').textContent = (10290 + Math.floor(Math.random() * 20 - 10)).toLocaleString();
+      }, 4000);
+    });
+  </script>
+</body>
+
+</html>

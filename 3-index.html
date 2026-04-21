@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>九宫格拼图游戏 - 助农公益</title>
+  <style>
+    :root {
+      --bg: #eef6ef;
+      --surface: rgba(255, 255, 255, 0.86);
+      --text: #16302a;
+      --muted: #5b746d;
+      --primary: #247752;
+      --primary-dark: #16563b;
+      --accent: #0f7490;
+      --shadow: 0 22px 60px rgba(28, 83, 62, 0.14);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background: radial-gradient(circle at top left, rgba(102, 186, 117, 0.18), transparent 30%),
+        radial-gradient(circle at top right, rgba(79, 152, 207, 0.18), transparent 28%),
+        linear-gradient(180deg, #f7fcf6 0%, #eef6ef 45%, #e7f0eb 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      color: var(--primary-dark);
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 1.1rem;
+    }
+
+    .game-container {
+      background: var(--surface);
+      border-radius: 28px;
+      padding: 40px;
+      box-shadow: var(--shadow);
+      max-width: 700px;
+      width: 100%;
+    }
+
+    .game-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 15px 20px;
+      background: #f7fbf8;
+      border-radius: 18px;
+    }
+
+    .moves,
+    .timer {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
+
+    .puzzle-board {
+      width: 100%;
+      max-width: 500px;
+      aspect-ratio: 1;
+      margin: 0 auto 30px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 4px;
+      background: #d0e8d8;
+      padding: 4px;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .puzzle-tile {
+      background-size: 200% 200%;
+      background-color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .puzzle-tile:hover:not(.empty) {
+      filter: brightness(1.1);
+      box-shadow: 0 5px 15px rgba(36, 119, 82, 0.3);
+      z-index: 10;
+    }
+
+    .puzzle-tile.empty {
+      background: rgba(231, 240, 235, 0.5);
+      cursor: default;
+      border: 2px dashed rgba(36, 119, 82, 0.3);
+    }
+
+    .puzzle-tile.movable {
+      box-shadow: 0 0 0 3px rgba(36, 119, 82, 0.5);
+      animation: pulse-border 1.5s infinite;
+    }
+
+    @keyframes pulse-border {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 3px rgba(36, 119, 82, 0.5);
+      }
+
+      50% {
+        box-shadow: 0 0 0 3px rgba(36, 119, 82, 0.8);
+      }
+    }
+
+    .controls {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2d995c 0%, #247752 100%);
+      color: #fff;
+      box-shadow: 0 12px 24px rgba(36, 119, 82, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(36, 119, 82, 0.4);
+    }
+
+    .btn-secondary {
+      background: #e8f6ef;
+      color: var(--primary-dark);
+      box-shadow: inset 0 0 0 1px rgba(36, 119, 82, 0.12);
+    }
+
+    .btn-secondary:hover {
+      background: #def2e8;
+      transform: translateY(-2px);
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 18, 13, 0.8);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #fff;
+      border-radius: 28px;
+      padding: 40px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 56px rgba(7, 25, 19, 0.24);
+    }
+
+    .modal-header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .modal-header h2 {
+      font-size: 2rem;
+      color: var(--primary-dark);
+      margin-bottom: 10px;
+    }
+
+    .modal-header .congrats {
+      font-size: 3rem;
+      margin-bottom: 10px;
+    }
+
+    .crop-detail {
+      display: grid;
+      gap: 20px;
+    }
+
+    .crop-image {
+      width: 100%;
+      max-width: 300px;
+      margin: 0 auto;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .crop-image img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .crop-info {
+      background: #f7fbf8;
+      padding: 20px;
+      border-radius: 18px;
+    }
+
+    .crop-info h3 {
+      color: var(--primary-dark);
+      margin-bottom: 10px;
+      font-size: 1.3rem;
+    }
+
+    .crop-info p {
+      color: var(--muted);
+      margin-bottom: 8px;
+      line-height: 1.8;
+    }
+
+    .crop-info strong {
+      color: var(--primary);
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: #edf7f1;
+      color: var(--primary-dark);
+      font-size: 1.5rem;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-modal:hover {
+      background: #def2e8;
+    }
+
+    @media (max-width: 768px) {
+      .header h1 {
+        font-size: 2rem;
+      }
+
+      .game-container {
+        padding: 20px;
+      }
+
+      .puzzle-board {
+        max-width: 100%;
+      }
+
+      .modal-content {
+        padding: 30px 20px;
+      }
+    }
+  </style>
+</head>
+<!-- 🌳 小树AI助手（会跟着滚动走） -->
+<div style="position: absolute; top: 120px; right: 20px; z-index: 999;">
+  <div
+    style="background:#fcfefe; padding:10px 12px; border-radius:18px; border:4px dashed #88c29f; font-size:12px; color:#2d8259; text-align:center; box-shadow:2px 3px 10px rgba(0,88,66,0.1); position:relative; margin-bottom:10px;">
+    有什么不懂的<br>点我告诉你～
+    <div
+      style="position:absolute; bottom:-8px; right:14px; width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-top:8px solid #fcfefe;">
+    </div>
+  </div>
+  <a href="5-index.html"
+    style="display:flex; align-items:center; justify-content:center; width:70px; height:70px; border-radius:50%; background:linear-gradient(135deg,#247752,#38a86d); box-shadow:0 5px 15px rgba(36,119,82,0.2);">
+    <span style="font-size:28px;">🌳</span>
+  </a>
+</div>
+
+<body>
+  <div class="header">
+    <h1>🧩 四宫格拼图游戏</h1>
+    <p>拼出完整的作物图片，了解更多农业知识</p>
+  </div>
+
+  <div class="game-container">
+    <div class="game-info">
+      <div class="moves">移动次数: <span id="move-count">0</span></div>
+      <div class="timer">用时: <span id="timer">00:00</span></div>
+    </div>
+
+    <div class="puzzle-board" id="puzzle-board"></div>
+
+    <div class="controls">
+      <button class="btn btn-primary" onclick="startNewGame()">新游戏</button>
+      <button class="btn btn-secondary" onclick="showHint()">显示提示</button>
+      <button class="btn btn-secondary" onclick="window.location.href='2-index.html'">返回首页</button>
+    </div>
+  </div>
+
+  <div class="modal" id="success-modal">
+    <div class="modal-content">
+      <button class="close-modal" onclick="closeModal()">&times;</button>
+      <div class="modal-header">
+        <div class="congrats">🎉</div>
+        <h2>恭喜完成拼图！</h2>
+        <p>移动 <strong id="final-moves">0</strong> 次，用时 <strong id="final-time">00:00</strong></p>
+      </div>
+      <div class="crop-detail" id="crop-detail"></div>
+    </div>
+  </div>
+
+  <script>
+    // 作物数据
+    const cropsData = [
+      {
+        id: 1,
+        commonName: "枸杞",
+        scientificName: "Lycium chinense",
+        family: "茄科",
+        synonyms: "苟起子、甜菜子、杞子",
+        distribution: "中国北部、中部、东南部",
+        description: "多分枝灌木，浆果红色，卵形或椭圆形。喜光照，耐盐碱。果实（枸杞子）入药，滋补强肾；嫩叶（枸杞头）可作蔬菜食用。",
+        img: "images/gouqi.jpg"
+      },
+      {
+        id: 2,
+        commonName: "金银花",
+        scientificName: "Lonicera japonica",
+        family: "忍冬科",
+        synonyms: "忍冬、二花、银花",
+        distribution: "中国各省广泛分布",
+        description: "半常绿藤本，花初开白后转黄，有浓香。适应性强。是著名的清热解毒中药材，用于治疗感冒、咽喉肿痛。",
+        img: "images/jinyinhua.jpg"
+      },
+      {
+        id: 3,
+        commonName: "小麦",
+        scientificName: "Triticum aestivum",
+        family: "禾本科",
+        synonyms: "麦子、白面",
+        distribution: "中国北方主产，全国广泛种植",
+        description: "一年生草本，茎秆中空。主要粮食作物，颖磨成面粉可制作面包、馒头、饺子等。麦穗可作饲料，麦麸富含纤维。",
+        img: "images/xiaomai.jpg"
+      },
+      {
+        id: 4,
+        commonName: "白菜",
+        scientificName: "Brassica rapa subsp. pekinensis",
+        family: "十字花科",
+        synonyms: "大白菜、胶菜",
+        distribution: "中国原产，南北皆有",
+        description: "二年生草本，叶球厚实。极耐寒，耐储存。富含维生素C，是中国冬季餐桌上的核心蔬菜，可炒、炖、腌渍。",
+        img: "images/baicai.jpg"
+      },
+      {
+        id: 7,
+        commonName: "玉米",
+        scientificName: "Zea mays",
+        family: "禾本科",
+        synonyms: "苞米、玉蜀黍、珍珠米",
+        distribution: "全国各地均有种植，东北、华北、西南为主产区",
+        description: "一年生高大草本，是世界重要粮食作物。籽粒可食用、榨油、做饲料，秸秆可还田或作饲料，用途极广。",
+        img: "images/yumi.jpg"
+      },
+      {
+        id: 8,
+        commonName: "水稻",
+        scientificName: "Oryza sativa",
+        family: "禾本科",
+        synonyms: "稻谷、稻米、禾",
+        distribution: "南方为主产区，北方有粳稻种植区",
+        description: "一年生水生草本，中国最主要粮食作物。去壳为大米，是主食之一，稻秆可作饲料或编织原料。",
+        img: "images/shuidao.jpg"
+      },
+      {
+        id: 10,
+        commonName: "辣椒",
+        scientificName: "Capsicum annuum",
+        family: "茄科",
+        synonyms: "海椒、辣子、番椒",
+        distribution: "全国各地广泛种植，西南、华中最爱食用",
+        description: "一年生草本，重要蔬菜与调味品。果实含维生素C高，可鲜食、干制、腌制、提取辣椒素。",
+        img: "images/lajiao.jpg"
+      },
+      {
+        id: 11,
+        commonName: "番茄",
+        scientificName: "Solanum lycopersicum",
+        family: "茄科",
+        synonyms: "西红柿、洋柿子",
+        distribution: "全国普遍栽培，大棚可四季生产",
+        description: "一年生草本，果蔬两用。富含番茄红素，可生食、炒菜、做酱、做罐头，经济价值高。",
+        img: "images/fanqie.jpg"
+      },
+      {
+        id: 12,
+        commonName: "黄瓜",
+        scientificName: "Cucumis sativus",
+        family: "葫芦科",
+        synonyms: "胡瓜、刺瓜",
+        distribution: "各地均有种植，设施蔬菜主力",
+        description: "一年生蔓生草本，可生食、凉拌、炒食、腌渍。生长快、产量高，是最常见蔬菜之一。",
+        img: "images/huanggua.jpg"
+      },
+      {
+        id: 16,
+        commonName: "萝卜",
+        scientificName: "Raphanus sativus",
+        family: "十字花科",
+        synonyms: "莱菔、萝白",
+        distribution: "全国各地均有栽培",
+        description: "二年或一年生草本，肉质根可生食、炒食、腌渍、干制。助消化、通气，是秋冬常见蔬菜。",
+        img: "images/luobo.jpg"
+      }
+    ];
+
+    let currentCrop = null;
+    let tiles = [];
+    let emptyIndex = 3;
+    let moves = 0;
+    let timerInterval = null;
+    let seconds = 0;
+    let isGameActive = false;
+
+    // 初始化游戏
+    function initGame() {
+      // 随机选择一个作物
+      currentCrop = cropsData[Math.floor(Math.random() * cropsData.length)];
+
+      // 重置游戏状态
+      moves = 0;
+      seconds = 0;
+      emptyIndex = 3;
+      isGameActive = true;
+
+      document.getElementById('move-count').textContent = moves;
+      document.getElementById('timer').textContent = '00:00';
+
+      // 清除旧的计时器
+      if (timerInterval) {
+        clearInterval(timerInterval);
+      }
+
+      // 启动计时器
+      timerInterval = setInterval(updateTimer, 1000);
+
+      // 创建拼图块
+      createPuzzle();
+    }
+
+    // 创建拼图
+    function createPuzzle() {
+      const board = document.getElementById('puzzle-board');
+      board.innerHTML = '';
+
+      // 创建4个拼图块（0-3，其中3是空白块）
+      tiles = Array.from({ length: 4 }, (_, i) => i);
+
+      // 打乱拼图（确保可解）
+      shufflePuzzle();
+
+      // 渲染拼图块
+      renderPuzzle();
+
+      updateMovableTiles();
+    }
+
+    // 渲染拼图
+    function renderPuzzle() {
+      const board = document.getElementById('puzzle-board');
+      board.innerHTML = '';
+
+      tiles.forEach((tileNum, index) => {
+        const tile = document.createElement('div');
+        tile.className = 'puzzle-tile';
+        tile.dataset.index = index;
+        tile.dataset.tileNum = tileNum;
+
+        if (tileNum === 3) {
+          // 空白块
+          tile.classList.add('empty');
+        } else {
+          // 计算这个拼图块应该显示原图的哪个部分
+          const row = Math.floor(tileNum / 2);
+          const col = tileNum % 2;
+          tile.style.backgroundImage = `url('${currentCrop.img}')`;
+          tile.style.backgroundPosition = `${col * -100}% ${row * -100}%`;
+          tile.onclick = () => moveTile(index);
+        }
+
+        board.appendChild(tile);
+      });
+    }
+
+    // 打乱拼图（确保可解）
+    function shufflePuzzle() {
+      // 执行随机移动来打乱
+      for (let i = 0; i < 50; i++) {
+        const movable = getMovableTiles();
+        const randomMove = movable[Math.floor(Math.random() * movable.length)];
+        swapTiles(randomMove, emptyIndex);
+      }
+    }
+
+    // 获取可移动的拼图块
+    function getMovableTiles() {
+      const movable = [];
+      const row = Math.floor(emptyIndex / 2);
+      const col = emptyIndex % 2;
+
+      // 上
+      if (row > 0) movable.push(emptyIndex - 2);
+      // 下
+      if (row < 1) movable.push(emptyIndex + 2);
+      // 左
+      if (col > 0) movable.push(emptyIndex - 1);
+      // 右
+      if (col < 1) movable.push(emptyIndex + 1);
+
+      return movable;
+    }
+
+    // 更新可移动的拼图块样式
+    function updateMovableTiles() {
+      document.querySelectorAll('.puzzle-tile').forEach(tile => {
+        tile.classList.remove('movable');
+      });
+
+      const movable = getMovableTiles();
+      movable.forEach(index => {
+        document.querySelectorAll('.puzzle-tile')[index].classList.add('movable');
+      });
+    }
+
+    // 移动拼图块
+    function moveTile(index) {
+      if (!isGameActive) return;
+
+      const movable = getMovableTiles();
+      if (movable.includes(index)) {
+        // 交换点击的块和空白块
+        const clickedTileNum = tiles[index];
+        tiles[index] = tiles[emptyIndex];
+        tiles[emptyIndex] = clickedTileNum;
+        emptyIndex = index;
+
+        moves++;
+        document.getElementById('move-count').textContent = moves;
+
+        // 重新渲染拼图
+        renderPuzzle();
+        updateMovableTiles();
+
+        // 检查是否完成
+        if (checkWin()) {
+          winGame();
+        }
+      }
+    }
+
+    // 交换拼图块（用于打乱）
+    function swapTiles(index1, index2) {
+      [tiles[index1], tiles[index2]] = [tiles[index2], tiles[index1]];
+      if (tiles[index1] === 3) {
+        emptyIndex = index1;
+      } else if (tiles[index2] === 3) {
+        emptyIndex = index2;
+      }
+    }
+
+    // 检查是否获胜
+    function checkWin() {
+      for (let i = 0; i < 4; i++) {
+        if (tiles[i] !== i) return false;
+      }
+      return true;
+    }
+
+    // 获胜
+    function winGame() {
+      isGameActive = false;
+      clearInterval(timerInterval);
+
+      // 显示完整图片
+      const board = document.getElementById('puzzle-board');
+      board.innerHTML = '';
+      const completeImg = document.createElement('div');
+      completeImg.style.width = '100%';
+      completeImg.style.height = '100%';
+      completeImg.style.backgroundImage = `url('${currentCrop.img}')`;
+      completeImg.style.backgroundSize = 'cover';
+      completeImg.style.backgroundPosition = 'center';
+      completeImg.style.borderRadius = '18px';
+      board.appendChild(completeImg);
+
+      // 显示成功弹窗
+      setTimeout(() => {
+        showSuccessModal();
+      }, 500);
+    }
+
+    // 显示成功弹窗
+    function showSuccessModal() {
+      document.getElementById('final-moves').textContent = moves;
+      document.getElementById('final-time').textContent = document.getElementById('timer').textContent;
+
+      const detailDiv = document.getElementById('crop-detail');
+      detailDiv.innerHTML = `
+        <div class="crop-image">
+          <img src="${currentCrop.img}" alt="${currentCrop.commonName}">
+        </div>
+        <div class="crop-info">
+          <h3>${currentCrop.commonName}</h3>
+          <p><strong>学名：</strong>${currentCrop.scientificName}</p>
+          <p><strong>科属：</strong>${currentCrop.family}</p>
+          <p><strong>别名：</strong>${currentCrop.synonyms}</p>
+          <p><strong>分布：</strong>${currentCrop.distribution}</p>
+          <p><strong>简介：</strong>${currentCrop.description}</p>
+        </div>
+      `;
+
+      document.getElementById('success-modal').classList.add('show');
+    }
+
+    // 关闭弹窗
+    function closeModal() {
+      document.getElementById('success-modal').classList.remove('show');
+    }
+
+    // 更新计时器
+    function updateTimer() {
+      if (!isGameActive) return;
+      seconds++;
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      document.getElementById('timer').textContent =
+        `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    // 开始新游戏
+    function startNewGame() {
+      closeModal();
+      initGame();
+    }
+
+    // 显示提示
+    function showHint() {
+      if (!isGameActive) return;
+
+      // 临时显示完整图片和正确位置的网格3秒
+      const board = document.getElementById('puzzle-board');
+      const originalHTML = board.innerHTML;
+
+      board.innerHTML = '';
+      const hintContainer = document.createElement('div');
+      hintContainer.style.width = '100%';
+      hintContainer.style.height = '100%';
+      hintContainer.style.position = 'relative';
+      hintContainer.style.borderRadius = '18px';
+      hintContainer.style.overflow = 'hidden';
+
+      // 显示完整图片
+      const hintImg = document.createElement('div');
+      hintImg.style.width = '100%';
+      hintImg.style.height = '100%';
+      hintImg.style.backgroundImage = `url('${currentCrop.img}')`;
+      hintImg.style.backgroundSize = 'cover';
+      hintImg.style.backgroundPosition = 'center';
+      hintImg.style.opacity = '0.8';
+      hintContainer.appendChild(hintImg);
+
+      // 添加网格线
+      const grid = document.createElement('div');
+      grid.style.position = 'absolute';
+      grid.style.inset = '0';
+      grid.style.display = 'grid';
+      grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
+      grid.style.gridTemplateRows = 'repeat(2, 1fr)';
+      grid.style.gap = '2px';
+      grid.style.padding = '2px';
+
+      for (let i = 0; i < 4; i++) {
+        const cell = document.createElement('div');
+        cell.style.border = '2px solid rgba(255, 255, 255, 0.8)';
+        cell.style.display = 'flex';
+        cell.style.alignItems = 'center';
+        cell.style.justifyContent = 'center';
+        cell.style.color = 'white';
+        cell.style.fontSize = '2rem';
+        cell.style.fontWeight = 'bold';
+        cell.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
+        cell.textContent = i === 3 ? '' : (i + 1);
+        grid.appendChild(cell);
+      }
+
+      hintContainer.appendChild(grid);
+      board.appendChild(hintContainer);
+
+      setTimeout(() => {
+        board.innerHTML = originalHTML;
+        // 重新绑定事件
+        document.querySelectorAll('.puzzle-tile').forEach((tile, index) => {
+          if (!tile.classList.contains('empty')) {
+            tile.onclick = () => moveTile(index);
+          }
+        });
+        updateMovableTiles();
+      }, 3000);
+    }
+
+    // 页面加载时初始化游戏
+    window.onload = initGame;
+  </script>
+</body>
+
+</html>

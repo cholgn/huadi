@@ -1,0 +1,2921 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="助农公益服务页面，展示水利建设、政策支持、产地分布与农业科技应用。">
+  <title>助农公益服务平台</title>
+  <style>
+    :root {
+      --bg: #eef6ef;
+      --surface: rgba(255, 255, 255, 0.86);
+      --surface-strong: #ffffff;
+      --text: #16302a;
+      --muted: #5b746d;
+      --primary: #247752;
+      --primary-dark: #16563b;
+      --accent: #0f7490;
+      --accent-soft: #d7f0f6;
+      --line: rgba(25, 91, 65, 0.12);
+      --shadow: 0 22px 60px rgba(28, 83, 62, 0.14);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(102, 186, 117, 0.18), transparent 30%),
+        radial-gradient(circle at top right, rgba(79, 152, 207, 0.18), transparent 28%),
+        linear-gradient(180deg, #f7fcf6 0%, #eef6ef 45%, #e7f0eb 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+      background-size: 32px 32px;
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .container {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    /* 1. 导航栏下滑动画：从顶部外滑入原位 */
+    @keyframes navSlideDown {
+      0% {
+        transform: translateY(-100%);
+        /* 初始位置：完全藏在视口顶部外 */
+        opacity: 0;
+      }
+
+      100% {
+        transform: translateY(0);
+        /* 回到正常位置 */
+        opacity: 1;
+      }
+    }
+
+    /* 用 after 代替 before，其他不变 */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      /* 高度设为你导航栏的实际高度（看你之前的 calc(100vh - 92px)，应该是92px） */
+      height: 103px;
+      /* 换成你导航栏的背景色/渐变 */
+      background-color: rgb(50, 77, 68);
+      /* 注意z-index：要足够高挡住空白，但又要比nav低 */
+      z-index: 999;
+      pointer-events: none;
+      /* 不阻挡点击 */
+    }
+
+    /* 确保你的nav z-index比上面的高 */
+    nav {
+      position: relative;
+      /* 保持你原有的定位 */
+      z-index: 1000;
+      /* 比999高就行 */
+      /* ... 你原有的其他nav样式 ... */
+    }
+
+    /* 给导航绑定动画 */
+    nav {
+      /* 保留你原有的所有nav样式，只加下面这3行 */
+      animation: navSlideDown 0.6s ease-out forwards;
+      /* 防止动画开始前元素闪一下 */
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+
+    /* 2. header内容淡入上滑动画：从下方淡入 */
+    @keyframes contentFadeIn {
+      0% {
+        transform: translateY(30px);
+        /* 初始位置：在原位下方30px */
+        opacity: 0;
+      }
+
+      100% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    /* 给header里的内容容器绑定动画，延迟0.3s执行，和导航形成先后层次感 */
+    header .container {
+      /* 保留你原有的所有样式，只加下面这4行 */
+      animation: contentFadeIn 0.8s ease-out 0.3s forwards;
+      /* 防止动画开始前元素闪一下 */
+      transform: translateY(30px);
+      opacity: 0;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 1100;
+      backdrop-filter: blur(18px);
+      background: rgba(9, 38, 28, 0.8);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    nav .container {
+      display: grid;
+      grid-template-columns: auto minmax(260px, 360px) 1fr;
+      align-items: center;
+      gap: 24px;
+      padding: 18px 0;
+    }
+
+    nav .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .logo-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .search-container {
+      position: relative;
+      width: 100%;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    #search-input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 999px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.96);
+    }
+
+    #search-input:focus {
+      outline: 2px solid rgba(120, 240, 176, 0.45);
+      outline-offset: 2px;
+    }
+
+    .search-button {
+      flex: 0 0 auto;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #2d995c 0%, #247752 100%);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+      box-shadow: 0 12px 24px rgba(36, 119, 82, 0.3);
+    }
+
+    .search-button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 16px 28px rgba(36, 119, 82, 0.34);
+    }
+
+    .search-results {
+      position: absolute;
+      top: calc(100% + 12px);
+      left: 0;
+      right: 0;
+      display: none;
+      padding: 12px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .search-results.is-visible {
+      display: block;
+    }
+
+    .search-results-header {
+      padding: 4px 6px 10px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .search-result-item {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 14px 16px;
+      margin-top: 6px;
+      border: 1px solid transparent;
+      border-radius: 18px;
+      background: #f7fbf9;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .search-result-item:hover {
+      transform: translateY(-1px);
+      border-color: rgba(36, 119, 82, 0.16);
+      background: #edf7f2;
+    }
+
+    .search-result-item span {
+      font-weight: 700;
+    }
+
+    .search-result-item small {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .search-result-empty {
+      padding: 16px;
+      border-radius: 18px;
+      background: #f7fbf9;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    nav ul {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      list-style: none;
+      gap: 1.4rem;
+    }
+
+    nav ul li a {
+      position: relative;
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 500;
+      padding: 8px 0;
+      transition: color 0.25s ease;
+    }
+
+    nav ul li a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #9ee493, #7dd3fc);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.25s ease;
+    }
+
+    nav ul li a:hover {
+      color: #fff;
+    }
+
+    nav ul li a:hover::after {
+      transform: scaleX(1);
+    }
+
+
+    .header-content {
+      position: relative;
+    }
+
+    header {
+      position: relative;
+      min-height: calc(100vh - 92px);
+      max-height: 780px;
+      background:
+        linear-gradient(100deg, rgba(8, 31, 23, 0.78) 0%, rgba(18, 58, 41, 0.58) 40%, rgba(14, 116, 144, 0.28) 100%),
+        url("") center/cover no-repeat;
+      background-attachment: fixed;
+      display: flex;
+      align-items: center;
+      color: #fff;
+    }
+
+    header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(4, 16, 12, 0.18) 0%, rgba(4, 16, 12, 0.45) 100%);
+    }
+
+    .hero-panel {
+      position: relative;
+      z-index: 2;
+      max-width: 760px;
+      padding: 38px 42px;
+      border-radius: 34px;
+      background: rgba(10, 29, 22, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    header h1 {
+      margin: 18px 0 16px;
+      font-size: clamp(2.9rem, 6vw, 4.9rem);
+      line-height: 1.08;
+      text-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+    }
+
+    .hero-description {
+      max-width: 620px;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 1.08rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .hero-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f7c859 0%, #f5b942 100%);
+      color: #17352e;
+      font-weight: 700;
+      box-shadow: 0 14px 26px rgba(245, 185, 66, 0.28);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .hero-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 30px rgba(245, 185, 66, 0.34);
+    }
+
+    .hero-btn.secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      box-shadow: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .hero-stat {
+      padding: 18px 20px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-size: 1.8rem;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    .hero-stat span {
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 0.95rem;
+    }
+
+    main.container {
+      padding: 44px 0 16px;
+    }
+
+    section {
+      margin-bottom: 30px;
+      padding: 36px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .section-heading {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .section-kicker {
+      display: inline-flex;
+      width: fit-content;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    section h2 {
+      margin: 0;
+      padding: 0;
+      border: none;
+      color: var(--text);
+      font-size: clamp(2rem, 3vw, 2.5rem);
+      line-height: 1.15;
+    }
+
+    .section-desc {
+      max-width: 760px;
+      color: var(--muted);
+    }
+
+    .water-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+
+    .water-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 28px;
+      border-radius: 24px;
+      background: linear-gradient(140deg, #2a8a5f 0%, #1b6f77 52%, #2558a8 100%);
+      color: #fff;
+      box-shadow: 0 18px 34px rgba(37, 87, 168, 0.16);
+      transition: transform 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .water-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 24px 40px rgba(37, 87, 168, 0.22);
+    }
+
+    .water-card h3 {
+      font-size: 1.34rem;
+      line-height: 1.3;
+    }
+
+    .water-card p {
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      margin-top: auto;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-weight: 700;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .card-link:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .policy-list {
+      list-style: none;
+      display: grid;
+      gap: 16px;
+    }
+
+    .policy-item {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 18px;
+      align-items: start;
+      padding: 22px;
+      border-radius: 22px;
+      background: #f7fbf8;
+      border: 1px solid rgba(36, 119, 82, 0.08);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .policy-item:hover {
+      transform: translateY(-3px);
+      border-color: rgba(36, 119, 82, 0.16);
+      box-shadow: 0 18px 32px rgba(36, 119, 82, 0.08);
+    }
+
+    .policy-item .icon {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2f905f, #2f74a6);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.12rem;
+      box-shadow: 0 14px 24px rgba(47, 116, 166, 0.2);
+    }
+
+    .policy-item h3 {
+      margin-bottom: 8px;
+      color: var(--primary-dark);
+      font-size: 1.18rem;
+    }
+
+    .policy-item p {
+      color: var(--muted);
+    }
+
+    .region-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .region-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+
+    .region-map-wrapper {
+      position: relative;
+      width: 100%;
+      margin: 0;
+      padding: 18px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(79, 152, 207, 0.1), rgba(36, 119, 82, 0.06));
+      border: 1px solid var(--line);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .region-map {
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      box-shadow: 0 18px 34px rgba(15, 23, 42, 0.12);
+    }
+
+    .region-card {
+      background: var(--surface-strong);
+      border: 1px solid rgba(36, 119, 82, 0.12);
+      padding: 24px;
+      border-radius: 22px;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+      cursor: pointer;
+    }
+
+    .region-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(15, 116, 144, 0.24);
+      box-shadow: 0 18px 32px rgba(15, 116, 144, 0.08);
+    }
+
+    .region-card.active {
+      border-color: rgba(36, 119, 82, 0.34);
+      background: linear-gradient(180deg, #ffffff 0%, #f1fbf5 100%);
+      box-shadow: 0 18px 36px rgba(36, 119, 82, 0.12);
+    }
+
+    .region-card h3 {
+      margin-bottom: 10px;
+      color: #195b62;
+      font-size: 1.25rem;
+    }
+
+    .region-card p {
+      color: var(--muted);
+    }
+
+    .crop-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .crop-tag {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #e7f6ef;
+      color: var(--primary-dark);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .map-marker {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: linear-gradient(135deg, #f97316, #ef4444);
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.28);
+      cursor: pointer;
+      z-index: 10;
+      animation: pulse 2s infinite;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .map-marker.active {
+      animation: none;
+      transform: scale(1.28);
+      box-shadow: 0 0 0 10px rgba(245, 158, 11, 0.18), 0 16px 28px rgba(15, 23, 42, 0.26);
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.18);
+        opacity: 0.86;
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .map-marker::after {
+      content: attr(data-region);
+      position: absolute;
+      top: -36px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(22, 48, 42, 0.92);
+      color: #fff;
+      font-size: 12px;
+      white-space: nowrap;
+      display: none;
+      z-index: 11;
+    }
+
+    .map-marker:hover::after,
+    .map-marker.active::after {
+      display: block;
+    }
+
+    .tech-carousel {
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 20px;
+      border-radius: 24px;
+      box-shadow: 0 22px 48px rgba(15, 23, 42, 0.16);
+    }
+
+    .tech-carousel-slide {
+      display: flex;
+      transition: transform 0.5s ease-in-out;
+    }
+
+    .tech-carousel-item {
+      min-width: 100%;
+    }
+
+    .tech-carousel-item img {
+      width: 100%;
+      height: min(52vw, 420px);
+      min-height: 320px;
+      object-fit: cover;
+      cursor: pointer;
+    }
+
+    .tech-carousel-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--text);
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.25s ease;
+      z-index: 10;
+    }
+
+    .tech-carousel-btn:hover {
+      background: #fff;
+      transform: translateY(-50%) scale(1.04);
+    }
+
+    .tech-prev-btn {
+      left: 16px;
+    }
+
+    .tech-next-btn {
+      right: 16px;
+    }
+
+    .tech-carousel-indicators {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(9, 38, 28, 0.28);
+      backdrop-filter: blur(8px);
+    }
+
+    .tech-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.55);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .tech-indicator.active {
+      width: 28px;
+      border-radius: 999px;
+      background: #fff;
+    }
+
+    .link-container {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 22px;
+    }
+
+    .right-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: #e8f6ef;
+      color: var(--primary-dark);
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px rgba(36, 119, 82, 0.12);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .right-link:hover {
+      transform: translateY(-2px);
+      background: #def2e8;
+    }
+
+    .preview-img {
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .preview-img:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 18px 34px rgba(15, 23, 42, 0.14);
+    }
+
+    .img-modal,
+    .detail-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(3, 18, 13, 0.72);
+      z-index: 2000;
+    }
+
+    .img-modal.is-open,
+    .detail-modal.is-open {
+      display: flex;
+    }
+
+    .img-modal img,
+    .img-modal video {
+      max-width: min(1080px, 92vw);
+      max-height: 88vh;
+      object-fit: contain;
+      border-radius: 24px;
+      background: #081510;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.36);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 20px;
+      right: 28px;
+      color: white;
+      font-size: 2.5rem;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .close-btn:hover {
+      color: #d4d4d4;
+    }
+
+    .detail-modal-panel {
+      width: min(860px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      border-radius: 28px;
+      background: #fff;
+      box-shadow: 0 24px 56px rgba(7, 25, 19, 0.24);
+    }
+
+    .detail-modal-header,
+    .detail-modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 24px;
+      border-bottom: 1px solid rgba(22, 48, 42, 0.08);
+    }
+
+    .detail-modal-footer {
+      justify-content: flex-end;
+      border-top: 1px solid rgba(22, 48, 42, 0.08);
+      border-bottom: none;
+    }
+
+    .modal-kicker {
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    #modal-title {
+      font-size: 1.6rem;
+      line-height: 1.2;
+    }
+
+    .detail-close-btn,
+    .detail-secondary-btn {
+      border: none;
+      cursor: pointer;
+    }
+
+    .detail-close-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #edf7f1;
+      color: var(--primary-dark);
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .detail-secondary-btn {
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: #edf7f1;
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    #modal-content {
+      padding: 24px;
+    }
+
+    .plant-detail-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .plant-detail-media {
+      padding: 18px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(79, 152, 207, 0.12), rgba(36, 119, 82, 0.1));
+    }
+
+    .plant-detail-media img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .plant-detail-info {
+      display: grid;
+      gap: 14px;
+    }
+
+    .plant-detail-item {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: #f7fbf8;
+      border: 1px solid rgba(22, 48, 42, 0.08);
+    }
+
+    .plant-detail-item h4,
+    .plant-detail-summary h4 {
+      margin-bottom: 6px;
+      color: var(--primary-dark);
+      font-size: 1rem;
+    }
+
+    .plant-detail-item p,
+    .plant-detail-summary p {
+      color: var(--muted);
+    }
+
+    .plant-detail-summary {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 18px;
+      background: #f7fbf8;
+      border: 1px solid rgba(22, 48, 42, 0.08);
+    }
+
+    .footer {
+      position: relative;
+      z-index: 0;
+      margin-top: 90px;
+      padding-top: 130px;
+      background: linear-gradient(180deg, #6fbe77 0%, #4d9f64 100%);
+      overflow: hidden;
+    }
+
+    .footer .con {
+      position: absolute;
+      top: -230px;
+      left: 0;
+      width: 100%;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .bolang {
+      position: absolute;
+      left: 0;
+      top: 150px;
+      width: 100%;
+      height: 600px;
+      background: #6fbe77;
+      clip-path: url(#wave2);
+    }
+
+    .footer svg {
+      width: 100%;
+    }
+
+    .footer-con {
+      position: relative;
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 30px;
+      align-items: start;
+      padding-bottom: 70px;
+    }
+
+    .footer-links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .footer-link-card {
+      padding: 20px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .footer-link-card:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .footer-link-card span {
+      display: block;
+      margin-bottom: 6px;
+      color: #fff;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .footer-link-card p {
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.95rem;
+    }
+
+    .footer-con-right {
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .footer-title {
+      color: #fff;
+      font-size: 1.8rem;
+      line-height: 1.2;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .footer-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .footer-pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .footer-con-right p {
+      margin-bottom: 14px;
+    }
+
+    .copyright {
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 0.95rem;
+    }
+
+    @media (min-width: 1400px) {
+      .bolang {
+        transform: scale(1.5);
+      }
+    }
+
+    @media (max-width: 1080px) {
+      nav .container {
+        grid-template-columns: 1fr;
+        justify-items: stretch;
+      }
+
+      nav ul {
+        justify-content: center;
+      }
+
+      .region-layout,
+      .footer-con {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+
+      .container,
+      .footer-con {
+        width: min(100% - 20px, 1120px);
+      }
+
+      header {
+        min-height: auto;
+        padding: 90px 0 42px;
+        background-attachment: scroll;
+      }
+
+      .hero-panel {
+        padding: 26px 22px;
+        border-radius: 26px;
+      }
+
+      header h1 {
+        font-size: 2.35rem;
+      }
+
+      .hero-stats,
+      .footer-links {
+        grid-template-columns: 1fr;
+      }
+
+      section {
+        padding: 24px;
+        border-radius: 22px;
+      }
+
+      .water-grid,
+      .region-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .tech-carousel-item img {
+        min-height: 220px;
+        height: 56vw;
+      }
+
+      .plant-detail-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .img-modal,
+      .detail-modal {
+        padding: 12px;
+      }
+
+      .detail-modal-header,
+      .detail-modal-footer,
+      #modal-content {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+
+
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="container">
+      <a class="logo" href="#top">
+        <span class="logo-mark">🌾</span>
+        <span>科润沃土</span>
+      </a>
+      <div class="search-container">
+        <div class="search-box">
+          <input type="text" id="search-input" placeholder="输入植物名称，例如：枸杞、小麦、水稻">
+          <button type="button" class="search-button" onclick="searchPlants()">搜索</button>
+        </div>
+        <div id="search-results" class="search-results" aria-live="polite"></div>
+      </div>
+      <ul>
+        <li><a href="index zyp.html">首页</a></li>
+        <li><a href="3-index.html">娱乐游戏</a></li>
+        <li><a href="4-index.html">知识问答</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- 🌳 小树AI助手（会跟着滚动走） -->
+  <div style="position: absolute; top: 120px; right: 20px; z-index: 999;">
+    <div
+      style="background:#fcfefe; padding:10px 12px; border-radius:18px; border:4px dashed #88c29f; font-size:12px; color:#2d8259; text-align:center; box-shadow:2px 3px 10px rgba(0,88,66,0.1); position:relative; margin-bottom:10px;">
+      有什么不懂的<br>点我告诉你～
+      <div
+        style="position:absolute; bottom:-8px; right:14px; width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-top:8px solid #fcfefe;">
+      </div>
+    </div>
+    <a href="5-index.html"
+      style="display:flex; align-items:center; justify-content:center; width:70px; height:70px; border-radius:50%; background:linear-gradient(135deg,#247752,#38a86d); box-shadow:0 5px 15px rgba(36,119,82,0.2);">
+      <span style="font-size:28px;">🌳</span>
+    </a>
+  </div>
+
+
+  <div class="header-content" id="top">
+    <header>
+      <div class="container">
+        <div class="hero-panel">
+          <span class="hero-kicker"> 公益服务 · 乡村振兴 · 数字助农 </span>
+          <h1>助农科普 · 共创美好未来</h1>
+          <p class="hero-description">
+            汇集水利建设、政策支持、产地分布与农业科技信息，让农业服务展示更清晰，科普检索更顺手。
+          </p>
+          <div class="hero-actions">
+            <a href="#crops" class="hero-btn">查看产地分布</a>
+            <a href="#technology" class="hero-btn secondary">浏览科技案例</a>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <strong>85+</strong>
+              <span>植物与农作物资料</span>
+            </div>
+            <div class="hero-stat">
+              <strong>4</strong>
+              <span>核心展示板块</span>
+            </div>
+            <div class="hero-stat">
+              <strong>1</strong>
+              <span>站内快速搜索入口</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <main class="container">
+    <section id="water">
+      <div class="section-heading">
+        <span class="section-kicker">基础保障</span>
+        <h2>水利建设</h2>
+        <p class="section-desc">围绕灌溉、蓄水、节水和防灾四个方向，呈现农业基础设施的关键支撑能力。</p>
+      </div>
+      <div style="text-align: center; margin-bottom: 20px;">
+        <a href="7-index.html"
+          style="display: inline-flex; align-items: center; gap: 10px; padding: 16px 32px; background: rgba(10, 174, 78, 0.3); color: #0a1628; font-weight: bold; border-radius: 999px; text-decoration: none; box-shadow: 0 8px 20px rgba(0, 212, 255, 0.3); transition: all 0.3s; font-size: 16px;"
+          onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 12px 28px rgba(0, 212, 255, 0.4)'"
+          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 8px 20px rgba(0, 212, 255, 0.3)'">
+          <span style="font-size: 24px;">🌐</span>
+          <span>查看三维可视化地图</span>
+          <span style="font-size: 20px;">→</span>
+        </a>
+      </div>
+      <div class="region-map-wrapper">
+        <img src="images/中国主要河湖分布图.jpg" alt="中国主要河湖分布图" class="preview-img region-map">
+      </div>
+      <div class="water-grid">
+        <div class="water-card">
+          <h3>灌溉工程</h3>
+          <p>建设现代化灌溉系统，配备高效节水技术，覆盖面积超过千万亩，显著提升灌溉效率。</p>
+          <a href="https://www.xinhuanet.com/politics/20240904/6ae9760ebb134beea112fa3305932a77/c.html" target="_blank"
+            rel="noopener noreferrer" class="card-link">查看详情</a>
+        </div>
+        <div class="water-card">
+          <h3>水库建设</h3>
+          <p>修建和改造中小型水库50余座，增强蓄水能力，保障干旱时期的农业用水需求。</p>
+          <a href="https://www.gov.cn/gongbao/2026/issue_12486/202601/content_7054226.html" target="_blank"
+            rel="noopener noreferrer" class="card-link">查看详情</a>
+        </div>
+        <div class="water-card">
+          <h3>节水技术</h3>
+          <p>推广智能节水灌溉系统，实现精准灌溉，平均节水率提高30%，助力可持续农业发展。</p>
+          <a href="https://zfxxgk.ndrc.gov.cn/upload/images/202210/20221081138232.pdf" target="_blank"
+            rel="noopener noreferrer" class="card-link">查看详情</a>
+        </div>
+        <div class="water-card">
+          <h3>防洪抗旱</h3>
+          <p>建设防洪堤坝和抗旱应急设施，提高农业生产抵御自然灾害的能力。</p>
+          <a href="http://opinion.people.com.cn/n1/2024/0617/c223228-40258002.html" target="_blank"
+            rel="noopener noreferrer" class="card-link">查看详情</a>
+        </div>
+      </div>
+      <div class="link-container">
+        <a href="http://www.mwr.gov.cn/" class="right-link" target="_blank" rel="noopener noreferrer">前往水利部</a>
+      </div>
+    </section>
+
+    <section id="policy">
+      <div class="section-heading">
+        <span class="section-kicker">协同扶持</span>
+        <h2>政策支持</h2>
+        <p class="section-desc">从补贴、金融、培训、保险到流通，构建农业生产和经营的完整支持链条。</p>
+      </div>
+      <ul class="policy-list">
+        <li class="policy-item">
+          <span class="icon">补</span>
+          <div>
+            <a href="https://www.gov.cn/lianbo/bumen/202503/content_7014941.htm" target="_blank"
+              rel="noopener noreferrer">
+              <h3>财政补贴政策</h3>
+            </a>
+            <p>对种粮大户、家庭农场、农民合作社等新型经营主体给予直接补贴，降低生产成本，提高农民收入。</p>
+          </div>
+        </li>
+        <li class="policy-item">
+          <span class="icon">贷</span>
+          <div>
+            <a href="https://www.bijie.gov.cn/zwgk/zdlyxxgk/xczx/202306/t20230620_80403933.html" target="_blank"
+              rel="noopener noreferrer">
+              <h3>金融支持措施</h3>
+            </a>
+            <p>设立农业发展基金，提供低息贷款和信贷担保，解决农业生产经营中的资金瓶颈问题。</p>
+          </div>
+        </li>
+        <li class="policy-item">
+          <span class="icon">训</span>
+          <div>
+            <a href="https://wenku.baidu.com/view/9ad2f8ce07a1b0717fd5360cba1aa81144318f3e.html?_wkts_=1773402742841&needWelcomeRecommand=1"
+              target="_blank" rel="noopener noreferrer">
+              <h3>技术培训计划</h3>
+            </a>
+            <p>开展新型职业农民培训，年培训农民超过10万人次，提升农业科技水平和经营管理能力。</p>
+          </div>
+        </li>
+        <li class="policy-item">
+          <span class="icon">保</span>
+          <div>
+            <a href="https://www.gov.cn/zhengce/content/2012-11/16/content_1760.htm" target="_blank"
+              rel="noopener noreferrer">
+              <h3>农业保险制度</h3>
+            </a>
+            <p>完善农业保险体系，扩大保险覆盖范围，降低农业生产风险，保障农民基本收益。</p>
+          </div>
+        </li>
+        <li class="policy-item">
+          <span class="icon">通</span>
+          <div>
+            <a href="https://xxgk.mot.gov.cn/2020/jigou/ysfws/202308/t20230818_3892662.html" target="_blank"
+              rel="noopener noreferrer">
+              <h3>市场流通政策</h3>
+            </a>
+            <p>建设农产品批发市场和冷链物流体系，打通农产品销售渠道，减少流通环节损耗。</p>
+          </div>
+        </li>
+      </ul>
+      <div class="link-container">
+        <a href="https://www.agri.cn/" class="right-link" target="_blank" rel="noopener noreferrer">前往农业农村信息网</a>
+      </div>
+    </section>
+
+    <section id="crops">
+      <div class="section-heading">
+        <span class="section-kicker">区域优势</span>
+        <h2>农作物产地</h2>
+        <p class="section-desc">点击产区卡片可高亮地图标记点，快速了解不同区域的气候特征与代表性作物。</p>
+      </div>
+      <div style="text-align: center; margin-bottom: 20px;">
+        <a href="6-index.html"
+          style="display: inline-flex; align-items: center; gap: 10px; padding: 16px 32px; background: rgba(202, 135, 10, 0.3); color: #0a1f0a; font-weight: bold; border-radius: 999px; text-decoration: none; box-shadow: 0 8px 20px rgba(76, 175, 80, 0.3); transition: all 0.3s; font-size: 16px;"
+          onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 12px 28px rgba(76, 175, 80, 0.4)'"
+          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 8px 20px rgba(76, 175, 80, 0.3)'">
+          <span style="font-size: 24px;">🗺️</span>
+          <span>农业可视化地图</span>
+          <span style="font-size: 20px;">→</span>
+        </a>
+      </div>
+      <div class="region-layout">
+        <div class="region-map-wrapper">
+          <img src="images/中国地图.jpg" alt="中国地图" class="region-map preview-img" id="chinaMap">
+          <div class="map-marker" id="marker-northeast" style="top: calc(20% + 30px); left: calc(20% + 250px);"
+            data-region="东北地区"></div>
+          <div class="map-marker" id="marker-northchina" style="top: calc(32% + 63px); left: 55%;" data-region="华北平原">
+          </div>
+          <div class="map-marker" id="marker-yangtze" style="top: calc(45% + 63px); left: 60%;" data-region="长江中下游">
+          </div>
+          <div class="map-marker" id="marker-southchina" style="top: calc(58% + 63px); left: calc(65% - 20px);"
+            data-region="华南地区"></div>
+          <div class="map-marker" id="marker-southwest" style="top: calc(50% + 63px); left: 48%;" data-region="西南地区">
+          </div>
+          <div class="map-marker" id="marker-northwest" style="top: calc(35% + 30px); left: 35%;" data-region="西北地区">
+          </div>
+        </div>
+        <div class="region-grid">
+          <div class="region-card" id="northeast-card" data-marker="marker-northeast">
+            <h3>东北地区</h3>
+            <p>世界三大黑土带之一，土壤肥沃，适宜种植玉米、大豆、水稻等粮食作物。</p>
+            <div class="crop-tags">
+              <span class="crop-tag">玉米</span>
+              <span class="crop-tag">大豆</span>
+              <span class="crop-tag">水稻</span>
+              <span class="crop-tag">高粱</span>
+            </div>
+          </div>
+          <div class="region-card" id="northchina-card" data-marker="marker-northchina">
+            <h3>华北平原</h3>
+            <p>冬小麦主产区，农业发达，灌溉便利，是我国重要的粮食生产基地。</p>
+            <div class="crop-tags">
+              <span class="crop-tag">小麦</span>
+              <span class="crop-tag">玉米</span>
+              <span class="crop-tag">棉花</span>
+              <span class="crop-tag">花生</span>
+            </div>
+          </div>
+          <div class="region-card" id="yangtze-card" data-marker="marker-yangtze">
+            <h3>长江中下游</h3>
+            <p>水热资源丰富，适宜水稻种植，同时盛产油菜、柑橘等经济作物。</p>
+            <div class="crop-tags">
+              <span class="crop-tag">水稻</span>
+              <span class="crop-tag">油菜</span>
+              <span class="crop-tag">柑橘</span>
+              <span class="crop-tag">茶叶</span>
+            </div>
+          </div>
+          <div class="region-card" id="southchina-card" data-marker="marker-southchina">
+            <h3>华南地区</h3>
+            <p>热带亚热带气候，全年无霜，适合发展热带水果和甘蔗生产。</p>
+            <div class="crop-tags">
+              <span class="crop-tag">甘蔗</span>
+              <span class="crop-tag">香蕉</span>
+              <span class="crop-tag">菠萝</span>
+              <span class="crop-tag">荔枝</span>
+            </div>
+          </div>
+          <div class="region-card" id="southwest-card" data-marker="marker-southwest">
+            <h3>西南地区</h3>
+            <p>立体气候明显，生物多样性丰富，适宜发展特色农业和林特产品。</p>
+            <div class="crop-tags">
+              <span class="crop-tag">烤烟</span>
+              <span class="crop-tag">茶叶</span>
+              <span class="crop-tag">中药材</span>
+              <span class="crop-tag">花卉</span>
+            </div>
+          </div>
+          <div class="region-card" id="northwest-card" data-marker="marker-northwest">
+            <h3>西北地区</h3>
+            <p>光照充足，昼夜温差大，有利于糖分积累，是优质瓜果生产基地。</p>
+            <div class="crop-tags">
+              <span class="crop-tag">棉花</span>
+              <span class="crop-tag">葡萄</span>
+              <span class="crop-tag">哈密瓜</span>
+              <span class="crop-tag">枸杞</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="link-container">
+        <a href="https://www.moa.gov.cn/" class="right-link" target="_blank" rel="noopener noreferrer">前往农业农村部</a>
+      </div>
+    </section>
+
+    <section id="technology">
+      <div class="section-heading">
+        <span class="section-kicker">科技驱动</span>
+        <h2>农业科技</h2>
+        <p class="section-desc">点击轮播图即可播放对应视频，了解农业遥感、智能装备、大数据与生物技术的应用场景。</p>
+      </div>
+      <div class="tech-carousel">
+        <div class="tech-carousel-slide">
+          <div class="tech-carousel-item">
+            <img src="images/卫星遥感监测农田.png" alt="卫星遥感监测农田" data-video="images/卫星遥感.mp4">
+          </div>
+          <div class="tech-carousel-item">
+            <img src="images/农业智能装备.webp" alt="农业智能装备" data-video="images/智能装备.mp4">
+          </div>
+          <div class="tech-carousel-item">
+            <img src="images/农业大数据应用.jpg" alt="农业大数据应用" data-video="images/大数据应用.mp4">
+          </div>
+          <div class="tech-carousel-item">
+            <img src="images/农业生物技术.jpg" alt="农业生物技术" data-video="images/生物技术.mp4">
+          </div>
+        </div>
+        <div class="img-modal" id="videoModal">
+          <span class="close-btn" id="videoCloseBtn">&times;</span>
+          <video controls id="modalVideo">
+            您的浏览器不支持HTML5视频播放
+          </video>
+        </div>
+        <button type="button" class="tech-carousel-btn tech-prev-btn" aria-label="上一张">&lt;</button>
+        <button type="button" class="tech-carousel-btn tech-next-btn" aria-label="下一张">&gt;</button>
+        <div class="tech-carousel-indicators">
+          <div class="tech-indicator active" data-index="0"></div>
+          <div class="tech-indicator" data-index="1"></div>
+          <div class="tech-indicator" data-index="2"></div>
+          <div class="tech-indicator" data-index="3"></div>
+        </div>
+      </div>
+      <div class="water-grid">
+        <div class="water-card">
+          <h3>卫星遥感</h3>
+          <p>利用卫星遥感技术监测作物长势、病虫害和土壤墒情，实现精准农业管理。</p>
+          <a href="https://baike.baidu.com/item/%E5%8D%AB%E6%98%9F%E9%81%A5%E6%84%9F/3307785" target="_blank"
+            rel="noopener noreferrer" class="card-link">查看详情</a>
+        </div>
+        <div class="water-card">
+          <h3>智能装备</h3>
+          <p>推广无人机植保、智能农机等现代化装备，提高生产效率，降低人工成本。</p>
+          <a href="https://baike.baidu.com/item/%E6%99%BA%E8%83%BD%E8%A3%85%E5%A4%87/7694561" target="_blank"
+            rel="noopener noreferrer" class="card-link">查看详情</a>
+        </div>
+        <div class="water-card">
+          <h3>大数据应用</h3>
+          <p>建立农业大数据平台，为农业生产、经营、管理提供数据支持和决策参考。</p>
+          <a href="https://baike.baidu.com/item/%E5%A4%A7%E6%95%B0%E6%8D%AE%E5%BA%94%E7%94%A8/23708271" target="_blank"
+            rel="noopener noreferrer" class="card-link">查看详情</a>
+        </div>
+        <div class="water-card">
+          <h3>生物技术</h3>
+          <p>研发抗病虫害、高产的优良品种，推进种业科技创新，保障粮食安全。</p>
+          <a href="https://baike.baidu.com/item/%E7%94%9F%E7%89%A9%E6%8A%80%E6%9C%AF/243144" target="_blank"
+            rel="noopener noreferrer" class="card-link">查看详情</a>
+        </div>
+      </div>
+      <div class="link-container">
+        <a href="http://cast.caas.cn/" class="right-link" target="_blank" rel="noopener noreferrer">前往农业科技信息网</a>
+      </div>
+    </section>
+  </main>
+
+  <div class="img-modal" id="imgModal">
+    <span class="close-btn" id="closeBtn">&times;</span>
+    <img src="" alt="放大图片" id="modalImg">
+  </div>
+
+
+  <div id="detail-modal" class="detail-modal" aria-hidden="true">
+    <div class="detail-modal-panel">
+      <div class="detail-modal-header">
+        <div>
+          <p class="modal-kicker">植物资料卡</p>
+          <h2 id="modal-title">植物详情</h2>
+        </div>
+        <button type="button" class="detail-close-btn" onclick="closeModal()" aria-label="关闭详情">&times;</button>
+      </div>
+      <div id="modal-content"></div>
+      <div class="detail-modal-footer">
+        <button type="button" class="detail-secondary-btn" onclick="closeModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="con">
+      <div class="bolang"></div>
+      <svg width="1440" height="699" viewBox="0 0 1440 699" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="wave2">
+            <path
+              d="M1192 63.1469C979.197 -18.7459 969.021 -3.8326 747.038 15.147C525.055 34.1266 456.426 81.6931 291.038 63.147C125.65 44.6009 38.0215 68.2247 -41.1011 88.0053C-41.1011 175.938 -41.1013 376.556 -41.1013 376.556L1481 376.556L1481 63.1469C1481 63.1469 1405.19 145.19 1192 63.1469Z"
+              fill="url(#paint0_linear)"></path>
+          </clipPath>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="footer-con">
+      <div class="footer-links">
+        <a href="#water" class="footer-link-card">
+          <span>水利建设</span>
+          <p>查看灌溉、蓄水、节水与防灾的核心内容。</p>
+        </a>
+        <a href="#policy" class="footer-link-card">
+          <span>政策支持</span>
+          <p>快速浏览补贴、金融、培训和流通等扶持信息。</p>
+        </a>
+        <a href="#crops" class="footer-link-card">
+          <span>产地分布</span>
+          <p>联动地图与卡片，直观展示区域农业优势。</p>
+        </a>
+        <a href="#technology" class="footer-link-card">
+          <span>科技应用</span>
+          <p>结合轮播与视频，增强农业科技展示表现力。</p>
+        </a>
+      </div>
+      <div class="footer-con-right">
+        <p class="footer-title">助农公益服务台</p>
+        <div class="footer-meta">
+          <span class="footer-pill">UTF-8 编码</span>
+          <span class="footer-pill">本地快速检索</span>
+          <span class="footer-pill">图片与视频展示</span>
+        </div>
+        <p>页面已整理为更稳定的 UTF-8 结构，并统一了视觉样式、交互方式和底部信息区，后续维护会更轻松。</p>
+        <p>适合作为农业科普、比赛展示、乡村振兴主题页面或课程作业的展示页基础模板。</p>
+        <p class="copyright">© 2026 助农公益页面</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 🌟 核心数据：中国常见植物/农作物数据库（无需联网） 🌟
+    const plantData = [
+      {
+        id: 1,
+        commonName: "枸杞",
+        scientificName: "Lycium chinense",
+        family: "茄科",
+        synonyms: "苟起子、甜菜子、杞子",
+        distribution: "中国北部、中部、东南部",
+        description: "多分枝灌木，浆果红色，卵形或椭圆形。喜光照，耐盐碱。果实（枸杞子）入药，滋补强肾；嫩叶（枸杞头）可作蔬菜食用。",
+        img: "images/gouqi.jpg"
+      },
+      {
+        id: 2,
+        commonName: "金银花",
+        scientificName: "Lonicera japonica",
+        family: "忍冬科",
+        synonyms: "忍冬、二花、银花",
+        distribution: "中国各省广泛分布",
+        description: "半常绿藤本，花初开白后转黄，有浓香。适应性强。是著名的清热解毒中药材，用于治疗感冒、咽喉肿痛。",
+        img: "images/jinyinhua.jpg"
+      },
+      {
+        id: 3,
+        commonName: "小麦",
+        scientificName: "Triticum aestivum",
+        family: "禾本科",
+        synonyms: "麦子、白面",
+        distribution: "中国北方主产，全国广泛种植",
+        description: "一年生草本，茎秆中空。主要粮食作物，颖磨成面粉可制作面包、馒头、饺子等。麦穗可作饲料，麦麸富含纤维。",
+        img: "images/xiaomai.jpg"
+      },
+      {
+        id: 4,
+        commonName: "白菜",
+        scientificName: "Brassica rapa subsp. pekinensis",
+        family: "十字花科",
+        synonyms: "大白菜、胶菜",
+        distribution: "中国原产，南北皆有",
+        description: "二年生草本，叶球厚实。极耐寒，耐储存。富含维生素C，是中国冬季餐桌上的核心蔬菜，可炒、炖、腌渍。",
+        img: "images/baicai.jpg"
+      },
+      {
+        id: 5,
+        commonName: "艾草",
+        scientificName: "Artemisia argyi",
+        family: "菊科",
+        synonyms: "艾蒿、冰台",
+        distribution: "中国各地荒地、路边",
+        description: "多年生草本，有浓烈香气。传统中药材，用于艾灸、祛湿散寒。嫩叶可作艾糍食材，全株可作驱虫剂。",
+        img: "images/cao.jpg"
+      },
+      {
+        id: 6,
+        commonName: "玫瑰",
+        scientificName: "Rosa rugosa",
+        family: "蔷薇科",
+        synonyms: "赤蔷薇、刺玫",
+        distribution: "中国东北、华北",
+        description: "灌木，枝干多刺，花大色艳。花瓣可提取香精、制作玫瑰酱、花茶，具有疏肝理气功效。",
+        img: "images/meigui.jpg"
+      },
+      {
+        id: 7,
+        commonName: "玉米",
+        scientificName: "Zea mays",
+        family: "禾本科",
+        synonyms: "苞米、玉蜀黍、珍珠米",
+        distribution: "全国各地均有种植，东北、华北、西南为主产区",
+        description: "一年生高大草本，是世界重要粮食作物。籽粒可食用、榨油、做饲料，秸秆可还田或作饲料，用途极广。",
+        img: "images/yumi.jpg"
+      },
+      {
+        id: 8,
+        commonName: "水稻",
+        scientificName: "Oryza sativa",
+        family: "禾本科",
+        synonyms: "稻谷、稻米、禾",
+        distribution: "南方为主产区，北方有粳稻种植区",
+        description: "一年生水生草本，中国最主要粮食作物。去壳为大米，是主食之一，稻秆可作饲料或编织原料。",
+        img: "images/shuidao.jpg"
+      },
+      {
+        id: 9,
+        commonName: "大豆",
+        scientificName: "Glycine max",
+        family: "豆科",
+        synonyms: "黄豆、青豆、黑豆",
+        distribution: "东北、黄淮海流域为主产区",
+        description: "一年生草本，重要油料与蛋白作物。可制豆腐、豆浆、豆油、酱油，根部固氮养地。",
+        img: "images/dadou.jpg"
+      },
+      {
+        id: 10,
+        commonName: "辣椒",
+        scientificName: "Capsicum annuum",
+        family: "茄科",
+        synonyms: "海椒、辣子、番椒",
+        distribution: "全国各地广泛种植，西南、华中最爱食用",
+        description: "一年生草本，重要蔬菜与调味品。果实含维生素C高，可鲜食、干制、腌制、提取辣椒素。",
+        img: "images/lajiao.jpg"
+      },
+      {
+        id: 11,
+        commonName: "番茄",
+        scientificName: "Solanum lycopersicum",
+        family: "茄科",
+        synonyms: "西红柿、洋柿子",
+        distribution: "全国普遍栽培，大棚可四季生产",
+        description: "一年生草本，果蔬两用。富含番茄红素，可生食、炒菜、做酱、做罐头，经济价值高。",
+        img: "images/fanqie.jpg"
+      },
+      {
+        id: 12,
+        commonName: "黄瓜",
+        scientificName: "Cucumis sativus",
+        family: "葫芦科",
+        synonyms: "胡瓜、刺瓜",
+        distribution: "各地均有种植，设施蔬菜主力",
+        description: "一年生蔓生草本，可生食、凉拌、炒食、腌渍。生长快、产量高，是最常见蔬菜之一。",
+        img: "images/huanggua.jpg"
+      },
+      {
+        id: 13,
+        commonName: "蒲公英",
+        scientificName: "Taraxacum mongolicum",
+        family: "菊科",
+        synonyms: "婆婆丁、黄花地丁",
+        distribution: "全国各地田野、路边、荒地",
+        description: "多年生草本，全草可入药，清热解毒、消肿散结。嫩苗可作野菜食用，是常见药食同源植物。",
+        img: "images/pugongying.jpg"
+      },
+      {
+        id: 14,
+        commonName: "紫苏",
+        scientificName: "Perilla frutescens",
+        family: "唇形科",
+        synonyms: "苏叶、赤苏、香苏",
+        distribution: "西南、华中、华东、华南多有栽培",
+        description: "一年生草本，茎叶有特异香气。可去腥、调味、入药，能解鱼蟹毒，是常用调味与药用植物。",
+        img: "images/zisu.jpg"
+      },
+      {
+        id: 15,
+        commonName: "黄芪",
+        scientificName: "Astragalus membranaceus",
+        family: "豆科",
+        synonyms: "黄耆、绵芪",
+        distribution: "内蒙古、山西、甘肃、东北等地",
+        description: "多年生草本，根部入药，补气固表、利尿托毒，是大宗常用中药材，也可煲汤养生。",
+        img: "images/huangqi.jpg"
+      },
+      {
+        id: 16,
+        commonName: "萝卜",
+        scientificName: "Raphanus sativus",
+        family: "十字花科",
+        synonyms: "莱菔、萝白",
+        distribution: "全国各地均有栽培",
+        description: "二年或一年生草本，肉质根可生食、炒食、腌渍、干制。助消化、通气，是秋冬常见蔬菜。",
+        img: "images/luobo.jpg"
+      },
+      {
+        id: 17,
+        commonName: "胡萝卜",
+        scientificName: "Daucus carota subsp. sativus",
+        family: "伞形科",
+        synonyms: "红萝卜、甘荀",
+        distribution: "全国各地广泛种植",
+        description: "二年生草本，富含胡萝卜素。肉质根可生食、炒食、榨汁、煲汤，护眼明目，老少皆宜。",
+        img: "images/huluobo.jpg"
+      },
+      {
+        id: 18,
+        commonName: "菠菜",
+        scientificName: "Spinacia oleracea",
+        family: "藜科",
+        synonyms: "波斯菜、赤根菜",
+        distribution: "全国各地普遍栽培",
+        description: "一年生草本，叶片鲜嫩，含铁、维生素丰富。可清炒、煮汤、涮火锅，口感软嫩。",
+        img: "images/bocai.jpg"
+      },
+      {
+        id: 19,
+        commonName: "芹菜",
+        scientificName: "Apium graveolens",
+        family: "伞形科",
+        synonyms: "旱芹、药芹",
+        distribution: "南北各地均有种植",
+        description: "二年生草本，茎、叶均可食用。富含纤维，可降压降脂，适合炒、拌、做馅。",
+        img: "images/qincai.jpg"
+      },
+      {
+        id: 20,
+        commonName: "韭菜",
+        scientificName: "Allium tuberosum",
+        family: "百合科",
+        synonyms: "起阳草、懒人菜",
+        distribution: "全国广泛栽培",
+        description: "多年生草本，气味独特。可炒食、做馅、烤串，一次种植可多次收割，生长旺盛。",
+        img: "images/jiucai.jpg"
+      },
+      {
+        id: 21,
+        commonName: "生菜",
+        scientificName: "Lactuca sativa var. ramosa",
+        family: "菊科",
+        synonyms: "叶用莴苣",
+        distribution: "各地均有，大棚四季可种",
+        description: "一年生草本，叶片脆嫩。可生食、凉拌、涮锅、汉堡配菜，生长快、病虫害少。",
+        img: "images/shengcai.jpg"
+      },
+      {
+        id: 22,
+        commonName: "冬瓜",
+        scientificName: "Benincasa hispida",
+        family: "葫芦科",
+        synonyms: "白瓜、枕瓜",
+        distribution: "南方、北方均大量种植",
+        description: "一年生蔓生藤本，果实巨大。可煮汤、红烧、制糖冬瓜，利尿消肿，适合夏季食用。",
+        img: "images/donggua.jpg"
+      },
+      {
+        id: 23,
+        commonName: "南瓜",
+        scientificName: "Cucurbita moschata",
+        family: "葫芦科",
+        synonyms: "倭瓜、饭瓜",
+        distribution: "全国各地广泛栽培",
+        description: "一年生蔓生草本，果肉甜面。可蒸食、煮粥、做饼，富含果胶，营养丰富。",
+        img: "images/nangua.jpg"
+      },
+      {
+        id: 24,
+        commonName: "茄子",
+        scientificName: "Solanum melongena",
+        family: "茄科",
+        synonyms: "落苏、昆仑瓜",
+        distribution: "全国普遍种植",
+        description: "一年生草本，果实紫色、绿色、白色均有。可红烧、油焖、烧烤、蒸拌，口感软糯。",
+        img: "images/qiezi.jpg"
+      },
+      {
+        id: 25,
+        commonName: "西兰花",
+        scientificName: "Brassica oleracea var. italica",
+        family: "十字花科",
+        synonyms: "绿花菜、西蓝花",
+        distribution: "南北各地均有栽培",
+        description: "二年生草本，花球食用。营养丰富，抗癌、抗氧化，清炒、水煮、凉拌皆宜。",
+        img: "images/xilanhua.jpg"
+      },
+      {
+        id: 26,
+        commonName: "苹果",
+        scientificName: "Malus pumila",
+        family: "蔷薇科",
+        synonyms: "平安果",
+        distribution: "华北、西北、东北为主产区",
+        description: "落叶乔木，果实圆形，味甜或略酸。富含维生素、果胶，可鲜食、榨汁、做果干，是世界四大水果之一。",
+        img: "images/pingguo.jpg"
+      },
+      {
+        id: 27,
+        commonName: "香蕉",
+        scientificName: "Musa nana",
+        family: "芭蕉科",
+        synonyms: "甘蕉、芎蕉",
+        distribution: "广东、广西、福建、云南、海南",
+        description: "多年生草本，果肉香甜软糯，富含钾元素。可鲜食、做甜点、烘焙，是最受欢迎的热带水果之一。",
+        img: "images/xiangjiao.jpg"
+      },
+      {
+        id: 28,
+        commonName: "葡萄",
+        scientificName: "Vitis vinifera",
+        family: "葡萄科",
+        synonyms: "蒲桃、草龙珠",
+        distribution: "新疆、山东、河北、辽宁",
+        description: "落叶藤本，果实成串，多汁味甜。可鲜食、酿酒、制葡萄干，营养丰富，口感极佳。",
+        img: "images/putao.jpg"
+      },
+      {
+        id: 29,
+        commonName: "西瓜",
+        scientificName: "Citrullus lanatus",
+        family: "葫芦科",
+        synonyms: "寒瓜",
+        distribution: "全国各地普遍种植",
+        description: "一年生蔓生藤本，果肉多汁甘甜，清热解暑。是夏季最受欢迎水果，果皮可腌制、做菜。",
+        img: "images/xigua.jpg"
+      },
+      {
+        id: 30,
+        commonName: "梨",
+        scientificName: "Pyrus pyrifolia",
+        family: "蔷薇科",
+        synonyms: "雪梨、鸭梨",
+        distribution: "河北、山东、辽宁、安徽",
+        description: "落叶乔木，果肉脆嫩多汁，润肺止咳、生津止渴。可鲜食、炖冰糖雪梨、制梨膏。",
+        img: "images/li.jpg"
+      },
+      {
+        id: 31,
+        commonName: "桃子",
+        scientificName: "Prunus persica",
+        family: "蔷薇科",
+        synonyms: "桃实、仙桃",
+        distribution: "全国广泛种植，华北、华东居多",
+        description: "落叶小乔木，果肉甜美多汁，富含维生素。可鲜食、制罐头、做果脯，是传统吉祥水果。",
+        img: "images/taozi.jpg"
+      },
+      {
+        id: 32,
+        commonName: "橘子",
+        scientificName: "Citrus reticulata",
+        family: "芸香科",
+        synonyms: "桔子、蜜橘",
+        distribution: "南方各省广泛种植",
+        description: "常绿小乔木，果皮易剥，果肉酸甜可口。富含维生素C，可鲜食、制果汁、做陈皮。",
+        img: "images/juzi.jpg"
+      },
+      {
+        id: 33,
+        commonName: "草莓",
+        scientificName: "Fragaria × ananassa",
+        family: "蔷薇科",
+        synonyms: "洋莓、红莓",
+        distribution: "全国各地均有栽培",
+        description: "多年生草本，果实鲜红艳丽，酸甜多汁。可鲜食、做甜点、果酱，是人气很高的水果。",
+        img: "images/caomei.jpg"
+      },
+      {
+        id: 34,
+        commonName: "芒果",
+        scientificName: "Mangifera indica",
+        family: "漆树科",
+        synonyms: "檬果、蜜望",
+        distribution: "广东、广西、海南、云南、福建",
+        description: "常绿乔木，果肉香甜细腻，有热带果王之称。可鲜食、制果汁、甜品、果干。",
+        img: "images/mangguo.jpg"
+      },
+      {
+        id: 35,
+        commonName: "菠萝",
+        scientificName: "Ananas comosus",
+        family: "凤梨科",
+        synonyms: "凤梨",
+        distribution: "华南、西南、台湾地区",
+        description: "多年生草本，果肉酸甜，富含维生素。可鲜食、做菜、制罐头，削皮后用盐水浸泡更佳。",
+        img: "images/boluo.jpg"
+      },
+      {
+        id: 36,
+        commonName: "核桃",
+        scientificName: "Juglans regia",
+        family: "胡桃科",
+        synonyms: "胡桃、羌桃",
+        distribution: "新疆、云南、陕西、山西、河北",
+        description: "落叶乔木，坚果富含油脂、蛋白质、DHA。有健脑益智、润肠通便功效，可生食、炒食、榨油。",
+        img: "images/hetao.jpg"
+      },
+      {
+        id: 37,
+        commonName: "花生",
+        scientificName: "Arachis hypogaea",
+        family: "豆科",
+        synonyms: "落花生、长生果、地豆",
+        distribution: "全国广泛种植，山东、河南、河北、广东居多",
+        description: "一年生草本，地上开花地下结果。可榨油、炒食、做花生酱、入菜，是重要油料与干果。",
+        img: "images/huasheng.jpg"
+      },
+      {
+        id: 38,
+        commonName: "板栗",
+        scientificName: "Castanea mollissima",
+        family: "壳斗科",
+        synonyms: "栗子、毛栗",
+        distribution: "河北、山东、湖北、云南、广西",
+        description: "落叶乔木，坚果淀粉含量高，味甜粉糯。可糖炒、炖鸡、做糕点，有“干果之王”之称。",
+        img: "images/banli.jpg"
+      },
+      {
+        id: 39,
+        commonName: "杏仁",
+        scientificName: "Prunus armeniaca",
+        family: "蔷薇科",
+        synonyms: "杏核仁、杏子",
+        distribution: "西北、华北、东北广泛栽培",
+        description: "落叶乔木，种仁可食用、入药。甜杏仁滋补，苦杏仁止咳平喘，可制杏仁露、糕点。",
+        img: "images/xingren.jpg"
+      },
+      {
+        id: 40,
+        commonName: "腰果",
+        scientificName: "Anacardium occidentale",
+        family: "漆树科",
+        synonyms: "鸡腰果、介寿果",
+        distribution: "海南、云南、广西、广东等热带地区",
+        description: "常绿乔木，坚果形似肾形，香脆可口。富含优质脂肪，可直接食用、入菜、制零食。",
+        img: "images/yaoguo.jpg"
+      },
+      {
+        id: 41,
+        commonName: "松子",
+        scientificName: "Pinus koraiensis",
+        family: "松科",
+        synonyms: "松仁、海松子",
+        distribution: "东北、云南等地林区",
+        description: "松科植物种子，富含油脂，口感清香。润肺止咳、润肠通便，常用于糕点、糖果、炒菜。",
+        img: "images/songzi.jpg"
+      },
+      {
+        id: 42,
+        commonName: "开心果",
+        scientificName: "Pistacia vera",
+        family: "漆树科",
+        synonyms: "阿月浑子、无名子",
+        distribution: "新疆、甘肃等地",
+        description: "落叶小乔木，果实自然开裂，果仁香脆。富含维生素与矿物质，是高档干果与零食。",
+        img: "images/kaixinguo.jpg"
+      },
+      {
+        id: 43,
+        commonName: "巴旦木",
+        scientificName: "Prunus dulcis",
+        family: "蔷薇科",
+        synonyms: "扁桃仁、美国大杏仁",
+        distribution: "新疆为主产区",
+        description: "落叶小乔木，果仁香脆，富含维生素E。可直接食用、做坚果零食、烘焙原料。",
+        img: "images/badanmu.jpg"
+      },
+      {
+        id: 44,
+        commonName: "瓜子",
+        scientificName: "Helianthus annuus",
+        family: "菊科",
+        synonyms: "瓜子、向日葵子",
+        distribution: "东北、内蒙古、西北、华北",
+        description: "一年生草本，种子可炒食、榨油。是最常见休闲零食，也是重要油料作物。",
+        img: "images/guazi.jpg"
+      },
+      {
+        id: 45,
+        commonName: "芝麻",
+        scientificName: "Sesamum indicum",
+        family: "胡麻科",
+        synonyms: "胡麻、脂麻",
+        distribution: "黄河、长江流域广泛种植",
+        description: "一年生草本，种子含油量极高。可榨香油、制芝麻酱、撒糕点、入菜，滋补养血。",
+        img: "images/zhima.jpg"
+      },
+      {
+        id: 46,
+        commonName: "葱",
+        scientificName: "Allium fistulosum",
+        family: "百合科",
+        synonyms: "青葱、大葱",
+        distribution: "全国各地均有栽培",
+        description: "多年生草本，茎叶均可食用，去腥增香，是中餐必备基础调味蔬菜。",
+        img: "images/cong.jpg"
+      },
+      {
+        id: 47,
+        commonName: "大蒜",
+        scientificName: "Allium sativum",
+        family: "百合科",
+        synonyms: "蒜、蒜头",
+        distribution: "全国广泛种植",
+        description: "多年生草本，鳞茎辛辣浓烈，可杀菌、提味、去腥，生食熟食均可。",
+        img: "images/dasuan.jpg"
+      },
+      {
+        id: 48,
+        commonName: "姜",
+        scientificName: "Zingiber officinale",
+        family: "姜科",
+        synonyms: "生姜、老姜",
+        distribution: "南方、中部各省为主",
+        description: "多年生草本，根茎辛辣芳香，去腥驱寒、调味入药，可制姜茶、糖姜。",
+        img: "images/jiang.jpg"
+      },
+      {
+        id: 49,
+        commonName: "花椒",
+        scientificName: "Zanthoxylum bungeanum",
+        family: "芸香科",
+        synonyms: "蜀椒、川椒",
+        distribution: "四川、陕西、甘肃、云南",
+        description: "落叶小乔木，果皮麻香浓郁，是川菜灵魂香料，可去腥、增香、提麻味。",
+        img: "images/huajiao.jpg"
+      },
+      {
+        id: 50,
+        commonName: "八角",
+        scientificName: "Illicium verum",
+        family: "木兰科",
+        synonyms: "大料、八角茴香",
+        distribution: "广西、广东、云南",
+        description: "常绿乔木，果实呈八角形，香气浓郁，是卤味、炖肉必备香料。",
+        img: "images/bajiao.jpg"
+      },
+      {
+        id: 51,
+        commonName: "桂皮",
+        scientificName: "Cinnamomum cassia",
+        family: "樟科",
+        synonyms: "肉桂、玉桂",
+        distribution: "广西、广东、福建、云南",
+        description: "常绿乔木，树皮芳香甘甜，去腥解腻，常用于炖肉、卤菜、制五香粉。",
+        img: "images/guipi.jpg"
+      },
+      {
+        id: 52,
+        commonName: "香菜",
+        scientificName: "Coriandrum sativum",
+        family: "伞形科",
+        synonyms: "芫荽、盐须",
+        distribution: "全国各地均有种植",
+        description: "一年生草本，茎叶有特殊香气，可生食、做汤、凉拌、点缀菜肴。",
+        img: "images/xiangcai.jpg"
+      },
+      {
+        id: 53,
+        commonName: "薄荷",
+        scientificName: "Mentha haplocalyx",
+        family: "唇形科",
+        synonyms: "银丹草、夜息香",
+        distribution: "全国大部分地区有栽培",
+        description: "多年生草本，清凉芳香，可泡茶、调味、做甜品、入药清凉解暑。",
+        img: "images/bohe.jpg"
+      },
+      {
+        id: 54,
+        commonName: "孜然",
+        scientificName: "Cuminum cyminum",
+        family: "伞形科",
+        synonyms: "安息茴香",
+        distribution: "新疆、甘肃、内蒙古",
+        description: "一年生草本，种子香气独特，是烧烤、羊肉串专用香料。",
+        img: "images/ziran.jpg"
+      },
+      {
+        id: 55,
+        commonName: "香叶",
+        scientificName: "Laurus nobilis",
+        family: "樟科",
+        synonyms: "月桂叶",
+        distribution: "南方多地引种",
+        description: "常绿小乔木叶片，香气温和持久，炖肉、卤制、煲汤时增香去异味。",
+        img: "images/xiangye.jpg"
+      },
+      {
+        id: 56,
+        commonName: "牡丹",
+        scientificName: "Paeonia suffruticosa",
+        family: "芍药科",
+        synonyms: "富贵花、洛阳花",
+        distribution: "河南、山东、安徽、陕西",
+        description: "落叶灌木，花大色艳，雍容华贵，被誉为“花中之王”，是中国传统名花，象征富贵吉祥。",
+        img: "images/mudan.jpg"
+      },
+      {
+        id: 57,
+        commonName: "菊花",
+        scientificName: "Chrysanthemum morifolium",
+        family: "菊科",
+        synonyms: "秋菊、陶菊",
+        distribution: "全国各地广泛栽培",
+        description: "多年生草本，花期长、花色丰富。可观赏、泡茶、入药，具有清热解毒功效，为花中四君子之一。",
+        img: "images/juhua.jpg"
+      },
+      {
+        id: 58,
+        commonName: "兰花",
+        scientificName: "Cymbidium spp.",
+        family: "兰科",
+        synonyms: "幽兰、兰草",
+        distribution: "长江流域及以南地区",
+        description: "多年生草本，花姿优雅，香气清幽，象征高洁典雅，被誉为“花中君子”，是传统名贵花卉。",
+        img: "images/lanhua.jpg"
+      },
+      {
+        id: 59,
+        commonName: "荷花",
+        scientificName: "Nelumbo nucifera",
+        family: "莲科",
+        synonyms: "莲花、水芙蓉",
+        distribution: "全国各地水域均有种植",
+        description: "多年生水生草本，花大色丽，出淤泥而不染。莲子、莲藕可食用，全株皆可入药。",
+        img: "images/hehua.jpg"
+      },
+      {
+        id: 60,
+        commonName: "梅花",
+        scientificName: "Prunus mume",
+        family: "蔷薇科",
+        synonyms: "腊梅、春梅",
+        distribution: "长江以南各省为主",
+        description: "落叶小乔木，耐寒开花，象征坚韧不拔。为花中四君子之首，也是中国十大名花之首。",
+        img: "images/meihua.jpg"
+      },
+      {
+        id: 61,
+        commonName: "桂花",
+        scientificName: "Osmanthus fragrans",
+        family: "木犀科",
+        synonyms: "木犀、金粟",
+        distribution: "南方各省广泛种植",
+        description: "常绿乔木，花香浓郁持久。可制作桂花糕、桂花酒、桂花茶，是传统名贵香花。",
+        img: "images/guihua.jpg"
+      },
+      {
+        id: 62,
+        commonName: "杜鹃花",
+        scientificName: "Rhododendron spp.",
+        family: "杜鹃花科",
+        synonyms: "映山红、山石榴",
+        distribution: "长江以南及西南山区",
+        description: "落叶灌木，花色艳丽如火，盛开时漫山遍野。是中国十大名花之一，被誉为“花中西施”。",
+        img: "images/dujuan.jpg"
+      },
+      {
+        id: 63,
+        commonName: "月季花",
+        scientificName: "Rosa chinensis",
+        family: "蔷薇科",
+        synonyms: "月月红、长春花",
+        distribution: "全国普遍栽培",
+        description: "常绿或半常绿灌木，花期长、花色全，被誉为“花中皇后”，是世界著名观赏花卉。",
+        img: "images/yueji.jpg"
+      },
+      {
+        id: 64,
+        commonName: "茶花",
+        scientificName: "Camellia japonica",
+        family: "山茶科",
+        synonyms: "山茶花",
+        distribution: "云南、浙江、四川、南方各地",
+        description: "常绿灌木，花姿优美，花色丰富。耐寒耐旱，花期长，是中国传统名贵观赏花卉。",
+        img: "images/chahua.jpg"
+      },
+      {
+        id: 65,
+        commonName: "郁金香",
+        scientificName: "Tulipa gesneriana",
+        family: "百合科",
+        synonyms: "洋荷花",
+        distribution: "全国各地公园、花圃栽培",
+        description: "多年生草本，花型端庄，色彩绚丽。是世界著名球根花卉，常用于花坛、切花观赏。",
+        img: "images/yujinxiang.jpg"
+      },
+      {
+        id: 66,
+        commonName: "香菇",
+        scientificName: "Lentinus edodes",
+        family: "口蘑科",
+        synonyms: "冬菇、香蕈",
+        distribution: "全国广泛栽培，浙江、福建、河南为主",
+        description: "腐生真菌，菌盖褐色有裂纹，香味浓郁。富含香菇多糖，可炒菜、炖汤、干制，是著名食药用菌。",
+        img: "images/xianggu.jpg"
+      },
+      {
+        id: 67,
+        commonName: "平菇",
+        scientificName: "Pleurotus ostreatus",
+        family: "侧耳科",
+        synonyms: "侧耳、北风菌",
+        distribution: "全国各地普遍种植",
+        description: "丛生真菌，菌盖呈贝壳状，生长快、产量高。口感鲜嫩，适合炒、炖、涮锅，栽培极易。",
+        img: "images/pinggu.jpg"
+      },
+      {
+        id: 68,
+        commonName: "金针菇",
+        scientificName: "Flammulina velutipes",
+        family: "口蘑科",
+        synonyms: "毛柄金钱菌",
+        distribution: "全国广泛工厂化栽培",
+        description: "菌柄细长，菌盖小。口感脆嫩，富含赖氨酸，是火锅、凉拌、煮汤常用菌菇。",
+        img: "images/jinzhengu.jpg"
+      },
+      {
+        id: 69,
+        commonName: "杏鲍菇",
+        scientificName: "Pleurotus eryngii",
+        family: "侧耳科",
+        synonyms: "刺芹侧耳",
+        distribution: "全国各地设施栽培",
+        description: "菌肉肥厚，质地脆嫩，有杏仁香味与鲍鱼口感。适合煎、炒、烤、炖，口感似肉。",
+        img: "images/xingbaogu.jpg"
+      },
+      {
+        id: 70,
+        commonName: "木耳",
+        scientificName: "Auricularia auricula",
+        family: "木耳科",
+        synonyms: "黑木耳、云耳",
+        distribution: "东北、河南、四川、云南为主",
+        description: "胶质真菌，形似人耳，黑褐色。富含胶质，可清肺润肠、降血脂，常用于凉拌、炒菜、炖汤。",
+        img: "images/muer.jpg"
+      },
+      {
+        id: 71,
+        commonName: "银耳",
+        scientificName: "Tremella fuciformis",
+        family: "银耳科",
+        synonyms: "白木耳、雪耳",
+        distribution: "四川、福建、贵州、云南",
+        description: "胶质真菌，色白如雪，呈花朵状。滋阴润肺、养颜美容，是制作银耳羹的主要原料。",
+        img: "images/yiner.jpg"
+      },
+      {
+        id: 72,
+        commonName: "草菇",
+        scientificName: "Volvariella volvacea",
+        family: "光柄菇科",
+        synonyms: "兰花菇、苞脚菇",
+        distribution: "南方各省湿热地区栽培",
+        description: "肉质脆嫩，味道鲜美，适合快炒、煲汤。多在稻草、棉籽壳上生长，是热带亚热带常见菌菇。",
+        img: "images/caogu.jpg"
+      },
+      {
+        id: 73,
+        commonName: "猴头菇",
+        scientificName: "Hericium erinaceus",
+        family: "猴头菇科",
+        synonyms: "猴头、猴菇",
+        distribution: "东北、华东、西南山区及人工栽培",
+        description: "形似猴头，白色肉质。养胃和中，对肠胃有益，是著名药食两用菌菇。",
+        img: "images/houtougu.jpg"
+      },
+      {
+        id: 74,
+        commonName: "竹荪",
+        scientificName: "Dictyophora indusiata",
+        family: "鬼笔科",
+        synonyms: "竹参、面纱菌",
+        distribution: "四川、云南、贵州、福建",
+        description: "菌裙洁白，形态优雅，有“菌中皇后”之称。口感脆嫩，香气浓郁，是高档宴席常用菌菇。",
+        img: "images/zhusun.jpg"
+      },
+      {
+        id: 75,
+        commonName: "鸡腿菇",
+        scientificName: "Coprinus comatus",
+        family: "鬼伞科",
+        synonyms: "毛头鬼伞",
+        distribution: "全国各地广泛栽培",
+        description: "菌柄粗壮形似鸡腿，肉质细嫩。口感鲜美，适合炒、炖、涮锅，是常见人工食用菌。",
+        img: "images/jituigu.jpg"
+      },
+      {
+        id: 76,
+        commonName: "猪",
+        scientificName: "Sus scrofa domesticus",
+        family: "猪科",
+        synonyms: "家猪、豚",
+        distribution: "全国各地均有饲养",
+        description: "主要肉用家畜，繁殖快、适应性强。肉可食用，皮、毛、骨均可利用，是最常见家畜之一。",
+        img: "images/zhu.jpg"
+      },
+      {
+        id: 77,
+        commonName: "牛",
+        scientificName: "Bos taurus",
+        family: "牛科",
+        synonyms: "家牛",
+        distribution: "全国各地均有饲养，北方牧区居多",
+        description: "重要家畜，可提供牛肉、牛奶、牛皮。部分品种用于耕作，经济价值极高。",
+        img: "images/niu.jpg"
+      },
+      {
+        id: 78,
+        commonName: "羊",
+        scientificName: "Ovis aries",
+        family: "牛科",
+        synonyms: "绵羊、山羊",
+        distribution: "西北、华北、内蒙古等牧区为主",
+        description: "毛、肉、奶兼用家畜。羊肉鲜美，羊毛可纺织，羊奶易消化，是传统经济型家畜。",
+        img: "images/yang.jpg"
+      },
+      {
+        id: 79,
+        commonName: "鸡",
+        scientificName: "Gallus gallus domesticus",
+        family: "雉科",
+        synonyms: "家鸡",
+        distribution: "全国各地普遍饲养",
+        description: "最常见家禽，提供鸡肉、鸡蛋。适应性强、饲养广泛，是日常肉蛋主要来源。",
+        img: "images/ji.jpg"
+      },
+      {
+        id: 80,
+        commonName: "鸭",
+        scientificName: "Anas platyrhynchos domesticus",
+        family: "鸭科",
+        synonyms: "家鸭",
+        distribution: "全国各地水域附近饲养",
+        description: "水禽，肉、蛋兼用。可制作烤鸭、盐水鸭、鸭蛋，羽毛可作羽绒，用途广泛。",
+        img: "images/ya.jpg"
+      },
+      {
+        id: 81,
+        commonName: "鹅",
+        scientificName: "Anser cygnoides domesticus",
+        family: "鸭科",
+        synonyms: "家鹅",
+        distribution: "南方水乡、牧区均有饲养",
+        description: "大型水禽，肉质紧实，鹅肝为高档食材，羽毛保暖性好，还可看家护院。",
+        img: "images/e.jpg"
+      },
+      {
+        id: 82,
+        commonName: "鲫鱼",
+        scientificName: "Carassius auratus",
+        family: "鲤科",
+        synonyms: "喜头、鲫瓜子",
+        distribution: "全国各地淡水水域均有分布",
+        description: "常见淡水食用鱼，肉质细嫩、刺少。适应性极强，是池塘养殖和垂钓常见鱼种。",
+        img: "images/jiyu.jpg"
+      },
+      {
+        id: 83,
+        commonName: "鲤鱼",
+        scientificName: "Cyprinus carpio",
+        family: "鲤科",
+        synonyms: "鲤子、红鱼",
+        distribution: "全国各地淡水水域广泛养殖",
+        description: "传统淡水养殖鱼，生长快、适应性强。肉质鲜美，是宴席常见鱼类。",
+        img: "images/liyu.jpg"
+      },
+      {
+        id: 84,
+        commonName: "草鱼",
+        scientificName: "Ctenopharyngodon idella",
+        family: "鲤科",
+        synonyms: "草鲩、白鲩",
+        distribution: "全国各地淡水养殖主养品种",
+        description: "四大家鱼之一，草食性，生长迅速。肉质鲜嫩，是最常见食用淡水鱼。",
+        img: "images/caoyu.jpg"
+      },
+      {
+        id: 85,
+        commonName: "蜜蜂",
+        scientificName: "Apis mellifera",
+        family: "蜜蜂科",
+        synonyms: "意大利蜂、中蜂",
+        distribution: "全国有蜜源地区均可养殖",
+        description: "经济昆虫，产蜂蜜、蜂王浆、蜂胶。同时为农作物授粉，对农业意义重大。",
+        img: "images/mifeng.jpg"
+      }
+    ];
+
+
+    const searchInput = document.getElementById('search-input');
+    const searchResults = document.getElementById('search-results');
+    const detailModal = document.getElementById('detail-modal');
+    const modalContent = document.getElementById('modal-content');
+    const modalTitle = document.getElementById('modal-title');
+    const imgModal = document.getElementById('imgModal');
+    const modalImg = document.getElementById('modalImg');
+    const closeBtn = document.getElementById('closeBtn');
+    const videoModal = document.getElementById('videoModal');
+    const modalVideo = document.getElementById('modalVideo');
+    const videoCloseBtn = document.getElementById('videoCloseBtn');
+
+    let searchTimeout;
+
+    function debounce(func, delay = 180) {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(func, delay);
+    }
+
+    function syncBodyLock() {
+      const hasOpenOverlay = [detailModal, imgModal, videoModal].some(modal => modal && modal.classList.contains('is-open'));
+      document.body.classList.toggle('modal-open', hasOpenOverlay);
+    }
+
+    function openOverlay(modal) {
+      if (!modal) return;
+      modal.classList.add('is-open');
+      if (modal === detailModal) {
+        modal.setAttribute('aria-hidden', 'false');
+      }
+      syncBodyLock();
+    }
+
+    function closeOverlay(modal) {
+      if (!modal) return;
+      modal.classList.remove('is-open');
+      if (modal === detailModal) {
+        modal.setAttribute('aria-hidden', 'true');
+      }
+      syncBodyLock();
+    }
+
+    function findPlants(keyword) {
+      const normalizedKeyword = keyword.trim().toLowerCase();
+      if (!normalizedKeyword) return [];
+
+      return plantData.filter(plant =>
+        plant.commonName.toLowerCase().includes(normalizedKeyword) ||
+        plant.scientificName.toLowerCase().includes(normalizedKeyword) ||
+        plant.synonyms.toLowerCase().includes(normalizedKeyword) ||
+        plant.family.toLowerCase().includes(normalizedKeyword)
+      );
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char]));
+    }
+
+    function clearSearchResults() {
+      searchResults.innerHTML = '';
+      searchResults.classList.remove('is-visible');
+    }
+
+    function renderSearchResults(results, keyword) {
+      if (!keyword) {
+        clearSearchResults();
+        return;
+      }
+
+      if (!results.length) {
+        searchResults.innerHTML = `<div class="search-result-empty">未找到与“${escapeHtml(keyword)}”相关的植物，请换个关键词试试。</div>`;
+        searchResults.classList.add('is-visible');
+        return;
+      }
+
+      const items = results.slice(0, 8).map(plant => `
+          <button type="button" class="search-result-item" data-plant-id="${plant.id}" data-plant-name="${plant.commonName}">
+            <span>${escapeHtml(plant.commonName)}</span>
+            <small>${escapeHtml(plant.family)} · ${escapeHtml(plant.distribution)}</small>
+          </button>
+        `).join('');
+
+      searchResults.innerHTML = `
+          <div class="search-results-header">找到 ${results.length} 个匹配结果</div>
+          ${items}
+        `;
+      searchResults.classList.add('is-visible');
+    }
+
+    async function searchPlants() {
+      const keyword = searchInput.value.trim();
+      if (!keyword) {
+        clearSearchResults();
+        alert('请输入植物名称进行搜索！');
+        return;
+      }
+
+      try {
+        const filtered = findPlants(keyword);
+        if (filtered.length === 1) {
+          clearSearchResults();
+          loadDetails(filtered[0].id);
+          return;
+        }
+
+        renderSearchResults(filtered, keyword);
+      } catch (error) {
+        console.error('搜索失败:', error);
+        alert('搜索过程中出现错误，请重试！');
+      }
+    }
+
+    async function getPlantDetails(id) {
+      try {
+        return plantData.find(item => item.id === Number(id)) || null;
+      } catch (error) {
+        console.error('获取详情失败:', error);
+        return null;
+      }
+    }
+
+    async function loadDetails(id) {
+      const plant = await getPlantDetails(id);
+      if (!plant) {
+        alert('未找到该植物的详细信息！');
+        return;
+      }
+
+      modalTitle.innerText = plant.commonName || '植物详情';
+      modalContent.innerHTML = `
+          <div class="plant-detail-grid">
+            <div class="plant-detail-media">
+              <img src="${plant.img || 'images/zyp头牌.png'}" alt="${escapeHtml(plant.commonName)}">
+            </div>
+            <div class="plant-detail-info">
+              <div class="plant-detail-item">
+                <h4>学名</h4>
+                <p>${escapeHtml(plant.scientificName || '-')}</p>
+              </div>
+              <div class="plant-detail-item">
+                <h4>科属</h4>
+                <p>${escapeHtml(plant.family || '-')}</p>
+              </div>
+              <div class="plant-detail-item">
+                <h4>别名</h4>
+                <p>${escapeHtml(plant.synonyms || '-')}</p>
+              </div>
+              <div class="plant-detail-item">
+                <h4>分布</h4>
+                <p>${escapeHtml(plant.distribution || '暂无分布信息')}</p>
+              </div>
+            </div>
+          </div>
+          <div class="plant-detail-summary">
+            <h4>简介/用途</h4>
+            <p>${escapeHtml(plant.description || '该物种暂无公开简介信息。')}</p>
+          </div>
+        `;
+
+      clearSearchResults();
+      openOverlay(detailModal);
+    }
+
+    function closeModal() {
+      closeOverlay(detailModal);
+    }
+
+    function activateRegion(markerId) {
+      regionCards.forEach(card => {
+        card.classList.toggle('active', card.dataset.marker === markerId);
+      });
+      mapMarkers.forEach(marker => {
+        marker.classList.toggle('active', marker.id === markerId);
+      });
+    }
+
+    function closeImageModal() {
+      modalImg.removeAttribute('src');
+      modalImg.alt = '放大图片';
+      closeOverlay(imgModal);
+    }
+
+    function closeVideoModal() {
+      modalVideo.pause();
+      modalVideo.removeAttribute('src');
+      modalVideo.load();
+      closeOverlay(videoModal);
+    }
+
+    searchInput.addEventListener('input', () => {
+      debounce(() => {
+        const keyword = searchInput.value.trim();
+        if (!keyword) {
+          clearSearchResults();
+          return;
+        }
+        renderSearchResults(findPlants(keyword), keyword);
+      });
+    });
+
+    searchInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        searchPlants();
+      }
+    });
+
+    searchResults.addEventListener('click', (event) => {
+      const button = event.target.closest('.search-result-item');
+      if (!button) return;
+
+      searchInput.value = button.dataset.plantName || '';
+      clearSearchResults();
+      loadDetails(button.dataset.plantId);
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.search-container')) {
+        clearSearchResults();
+      }
+    });
+
+    detailModal.addEventListener('click', (event) => {
+      if (event.target === detailModal) {
+        closeModal();
+      }
+    });
+
+    const regionCards = [...document.querySelectorAll('.region-card')];
+    const mapMarkers = [...document.querySelectorAll('.map-marker')];
+
+    regionCards.forEach(card => {
+      card.addEventListener('click', () => {
+        activateRegion(card.dataset.marker);
+      });
+    });
+
+    mapMarkers.forEach(marker => {
+      marker.addEventListener('click', () => {
+        activateRegion(marker.id);
+      });
+    });
+
+    if (regionCards[0]) {
+      activateRegion(regionCards[0].dataset.marker);
+    }
+
+    const techCarouselSlide = document.querySelector('.tech-carousel-slide');
+    const techCarouselItems = [...document.querySelectorAll('.tech-carousel-item')];
+    const techPrevBtn = document.querySelector('.tech-prev-btn');
+    const techNextBtn = document.querySelector('.tech-next-btn');
+    const techIndicators = [...document.querySelectorAll('.tech-indicator')];
+    const techCarouselContainer = document.querySelector('.tech-carousel');
+
+    let techCurrentIndex = 0;
+    let techAutoplayInterval = null;
+
+    function getTechItemWidth() {
+      return techCarouselItems[0] ? techCarouselItems[0].clientWidth : 0;
+    }
+
+    function updateTechIndicators() {
+      techIndicators.forEach((indicator, index) => {
+        indicator.classList.toggle('active', index === techCurrentIndex);
+      });
+    }
+
+    function moveToTechSlide(index) {
+      if (!techCarouselSlide || !techCarouselItems.length) return;
+
+      if (index < 0) {
+        techCurrentIndex = techCarouselItems.length - 1;
+      } else if (index >= techCarouselItems.length) {
+        techCurrentIndex = 0;
+      } else {
+        techCurrentIndex = index;
+      }
+
+      techCarouselSlide.style.transform = `translateX(-${techCurrentIndex * getTechItemWidth()}px)`;
+      updateTechIndicators();
+    }
+
+    function startTechAutoplay() {
+      if (techAutoplayInterval || !techCarouselItems.length) return;
+      techAutoplayInterval = setInterval(() => {
+        moveToTechSlide(techCurrentIndex + 1);
+      }, 5000);
+    }
+
+    function stopTechAutoplay() {
+      if (!techAutoplayInterval) return;
+      clearInterval(techAutoplayInterval);
+      techAutoplayInterval = null;
+    }
+
+    if (techCarouselSlide && techPrevBtn && techNextBtn && techCarouselItems.length) {
+      techNextBtn.addEventListener('click', () => moveToTechSlide(techCurrentIndex + 1));
+      techPrevBtn.addEventListener('click', () => moveToTechSlide(techCurrentIndex - 1));
+
+      techIndicators.forEach((indicator, index) => {
+        indicator.addEventListener('click', () => moveToTechSlide(index));
+      });
+
+      techCarouselContainer.addEventListener('mouseenter', stopTechAutoplay);
+      techCarouselContainer.addEventListener('mouseleave', startTechAutoplay);
+
+      window.addEventListener('resize', () => moveToTechSlide(techCurrentIndex));
+      moveToTechSlide(0);
+      startTechAutoplay();
+    }
+
+    const previewImgs = [...document.querySelectorAll('.preview-img')];
+    previewImgs.forEach(img => {
+      img.addEventListener('click', () => {
+        modalImg.src = img.src;
+        modalImg.alt = img.alt;
+        openOverlay(imgModal);
+      });
+    });
+
+    closeBtn.addEventListener('click', closeImageModal);
+    imgModal.addEventListener('click', (event) => {
+      if (event.target === imgModal) {
+        closeImageModal();
+      }
+    });
+
+    const carouselImgs = [...document.querySelectorAll('.tech-carousel-item img')];
+    carouselImgs.forEach(img => {
+      img.addEventListener('click', () => {
+        const videoUrl = img.dataset.video;
+        if (!videoUrl) return;
+
+        modalVideo.src = videoUrl;
+        modalVideo.load();
+        openOverlay(videoModal);
+        modalVideo.play().catch(error => {
+          console.log('自动播放失败，请手动点击播放:', error);
+        });
+      });
+    });
+
+    videoCloseBtn.addEventListener('click', closeVideoModal);
+    videoModal.addEventListener('click', (event) => {
+      if (event.target === videoModal) {
+        closeVideoModal();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+
+      if (videoModal.classList.contains('is-open')) {
+        closeVideoModal();
+        return;
+      }
+
+      if (imgModal.classList.contains('is-open')) {
+        closeImageModal();
+        return;
+      }
+
+      if (detailModal.classList.contains('is-open')) {
+        closeModal();
+      }
+    });
+    // 1. 你的图片数组（路径保持不变）
+    const pictureLunbo = [
+      { id: 1, img: "./images/tuone.png" },
+      { id: 2, img: "./images/tutwo.jpg" },
+      { id: 3, img: "./images/tuthree.jpg" }
+    ];
+
+    // 2. 核心修复：等DOM完全加载后再执行，确保能拿到header元素
+    document.addEventListener('DOMContentLoaded', function () {
+      // 3. 获取header，加空值判断避免报错
+      const header = document.querySelector('header');
+      if (!header) {
+        console.error('❌ 没找到.header元素！检查HTML结构是否正确');
+        return;
+      }
+
+      let currentIndex = 0;
+
+      // 4. 轮播函数：保留渐变层，只替换图片URL（完全匹配原CSS样式）
+      function changeBackground() {
+        // 原CSS的渐变层，必须保留！和新图片拼接成双层背景
+        const gradient = 'linear-gradient(100deg, rgba(8, 31, 23, 0.78) 0%, rgba(18, 58, 41, 0.58) 40%)';
+        const newImg = `url('${pictureLunbo[currentIndex].img}')`;
+        // 背景层顺序：渐变在前，图片在后，和原CSS完全一致
+        header.style.backgroundImage = `${gradient}, ${newImg}`;
+
+        // 索引循环，实现无限轮播
+        currentIndex = (currentIndex + 1) % pictureLunbo.length;
+
+        // 调试用：控制台打印切换日志，确认代码执行
+        console.log('✅ 切换到图片：', pictureLunbo[currentIndex].img);
+      }
+
+      // 5. 初始化：立即显示第一张图
+      changeBackground();
+
+      // 6. 启动定时器，每5秒切换一次
+      setInterval(changeBackground, 5000);
+    });
+
+  </script>
+</body>
+
+</html>
